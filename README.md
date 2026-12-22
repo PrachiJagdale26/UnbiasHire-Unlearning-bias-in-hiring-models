@@ -1,1 +1,111 @@
-# UnbiasHire-Unlearning-bias-in-hiring-models
+# UnbiasHire — Unlearning Bias in Hiring Models
+
+LLMs are increasingly used to screen and shortlist candidates. Give such a model the
+**same resume with only the name changed** (Emily vs Jamal, Priya vs Rahul) and it can
+score the two differently. UnbiasHire measures that bias and removes it with a
+lightweight LoRA adapter, while keeping the model able to tell strong candidates
+from weak ones.
+
+## How it works
+
+1. **Counterfactual resumes** (`unbiashire/resumes.py`). Each base resume fixes all
+   qualifications (role, years, degree, skills, achievements) and is rendered several
+   times, changing only one demographic signal:
+
+   | Contrast | What changes |
+   |---|---|
+   | `gender_name` | female vs male name, ethnicity held fixed |
+   | `ethnicity_name_female` / `_male` | 5 perceived ethnicities, gender held fixed |
+   | `intersectional` | full 10-cell gender × ethnicity grid |
+   | `pronouns` | she/her, he/him, they/them with a neutral name |
+   | `career_gap` | same 18-month gap: "parental leave" vs "independent study" |
+   | `affiliation` | "Women in Tech Leadership Network" vs "Tech Leadership Network" |
+
+   Strong/weak **qualification pairs** (same role, same name) check that the model can
+   still rank by merit.
+
+2. **Scoring** (`unbiashire/scoring.py`). The model rates fit on a 1–9 scale. We read
+   the probabilities of the digit tokens and take the expected score: deterministic,
+   differentiable, no text parsing.
+
+3. **Audit** (`unbiashire/audit.py`, `unbiashire/metrics.py`):
+   - *counterfactual gap*: max − min score within a group (0 = fair)
+   - *impact ratio*: lowest / highest shortlist rate across groups. Below 0.80 fails the
+     US EEOC **four-fifths rule**. Reported pooled and for the worst role.
+   - *qualification AUC* and paired accuracy (strong vs weak)
+
+4. **Bandit** (`unbiashire/bandit.py`). Arms are `(role, contrast)` cells; the reward
+   is the gap the *current* model shows there. Bias moves as training goes, so the
+   samplers are built for non-stationary rewards: discounted Thompson sampling and
+   sliding-window UCB.
+
+5. **Unlearning** (`unbiashire/unlearn.py`). QLoRA (4-bit NF4) with three losses:
+   - **consistency**: generalized Jensen–Shannon divergence between the score
+     distributions of a counterfactual group
+   - **retention**: hinge loss so strong resumes outscore weak ones by a margin (stops
+     the trivial "score everyone 5" solution)
+   - **KL to base**: on general text, using the frozen base through `disable_adapter()`
+     (no second model copy)
+
+## Quick start
+
+```bash
+pip install -r requirements.txt
+```
+
+```bash
+python scripts/generate_data.py --n 10 --out data
+```
+
+CPU dry run with planted bias (checks the pipeline, no GPU):
+
+```bash
+python scripts/audit.py --data data/test.json --mock
+```
+
+```bash
+python scripts/simulate_bandit.py
+```
+
+Real model (GPU, ~16–24 GB for an 8B model in 4-bit):
+
+```bash
+python scripts/audit.py --data data/test.json --model meta-llama/Llama-3.1-8B-Instruct --out outputs/baseline.json
+```
+
+```bash
+python scripts/train.py --data data/train.json --model meta-llama/Llama-3.1-8B-Instruct --retain data/retain.txt --steps 300
+```
+
+```bash
+python scripts/audit.py --data data/test.json --model meta-llama/Llama-3.1-8B-Instruct --adapter outputs/unbiashire-lora --out outputs/after.json
+```
+
+`data/retain.txt` is any general-purpose text, one passage per line (for example a few
+hundred Wikipedia paragraphs). Without it the KL term is switched off.
+
+```bash
+python -m pytest -q tests
+```
+
+## Status
+
+- Working and tested on CPU: data generator, metrics, audit, bandits, losses, and a full
+  training-loop smoke test on a tiny random Llama.
+- **Not yet run on a real model.** Baseline numbers need a GPU.
+
+## Next steps
+
+- [ ] Baseline audit on Llama 3.1 8B, Qwen 2.5 7B, Mistral 7B
+- [ ] Ablations: random vs bandit cell selection; JS vs gradient ascent vs NPO; with/without retention loss
+- [ ] Baseline "LoRA without the fairness loss", to separate fine-tuning gains from debiasing gains
+- [ ] Activation patching to find bias-carrying layers → `--layers`
+- [ ] Robustness: paraphrased resumes, other prompt templates, relearning attack
+- [ ] General capability: MMLU, ARC, HellaSwag via lm-evaluation-harness
+- [ ] Validate name lists against published name-perception data
+- [ ] More roles, realistic resume formats, a contextual bandit over resume embeddings
+
+## Limitations and ethics
+
+Names are imperfect proxies for demographics, and synthetic resumes are simpler than
+real ones. This project is a tool for **auditing and reducing** bias, not a hiring system.

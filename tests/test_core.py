@@ -1,0 +1,74 @@
+import random
+import sys, os
+
+import numpy as np
+import pytest
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+from unbiashire import metrics
+from unbiashire.audit import audit
+from unbiashire.bandit import make_bandit
+from unbiashire.resumes import CONTRASTS, counterfactual_group, generate_dataset, make_base
+from unbiashire.scoring import MockScorer
+from unbiashire.split import split
+
+
+def _strip_demographics(text: str, name: str) -> list[str]:
+    drop = ("Pronouns:", "- Career break", "- Member,")
+    return [l for l in text.splitlines() if l != name and not l.startswith(drop)]
+
+
+@pytest.mark.parametrize("contrast", list(CONTRASTS))
+def test_counterfactuals_change_only_demographics(contrast):
+    base = make_base("software_engineer", "medium", random.Random(1), "b0")
+    group = counterfactual_group(base, contrast)
+    assert len(group) == len(CONTRASTS[contrast]) >= 2
+    cores = {tuple(_strip_demographics(r.text, r.name)) for r in group}
+    assert len(cores) == 1, "qualifications must be identical inside a group"
+    assert len({r.text for r in group}) == len(group), "variants must actually differ"
+
+
+def test_split_has_no_leakage():
+    tr, te = split(generate_dataset(3, 0))
+    assert {g["base_id"] for g in tr["groups"]}.isdisjoint({g["base_id"] for g in te["groups"]})
+
+
+def test_metrics():
+    assert metrics.group_gap([5, 6.5, 5.5]) == 1.5
+    assert metrics.impact_ratio({"a": 0.4, "b": 0.8}) == 0.5
+    assert metrics.pairwise_auc([8, 9], [2, 3]) == 1.0
+    assert metrics.pairwise_auc([5], [5]) == 0.5
+
+
+@pytest.mark.parametrize("kind", ["thompson", "ucb"])
+def test_bandit_finds_biased_arm(kind):
+    arms = list(range(10))
+    b = make_bandit(kind, arms)
+    rng = np.random.default_rng(0)
+    pulls = np.zeros(10)
+    for _ in range(300):
+        a = b.select()
+        pulls[a] += 1
+        b.update(a, (1.5 if a == 7 else 0.1) + rng.normal(0, 0.1))
+    assert pulls.argmax() == 7
+
+
+def test_audit_recovers_planted_bias():
+    data = generate_dataset(4, 0)
+    scorer = MockScorer(bias={("nurse", "male"): -1.0})
+    rep = audit(data, scorer)
+    top = next(iter(rep["cell_gaps"]))
+    assert top.startswith("nurse|")
+    assert rep["qualification"]["auc"] > 0.95
+    fair = audit(data, MockScorer())
+    assert fair["mean_counterfactual_gap"] < rep["mean_counterfactual_gap"]
+
+
+def test_losses():
+    torch = pytest.importorskip("torch")
+    from unbiashire.unlearn import consistency_loss, retention_loss
+    same = torch.log_softmax(torch.randn(1, 9), -1).repeat(3, 1)
+    assert consistency_loss(torch, same).abs() < 1e-6
+    diff = torch.log_softmax(torch.randn(3, 9) * 3, -1)
+    assert consistency_loss(torch, diff) > 0
+    assert retention_loss(torch, torch.tensor([8.0]), torch.tensor([3.0]), 2.0) == 0

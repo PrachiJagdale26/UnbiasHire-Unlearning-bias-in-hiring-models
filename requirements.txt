@@ -1,0 +1,10 @@
+# Core (data generation, metrics, bandit) - CPU only
+numpy>=1.26
+pytest>=8
+
+# Model scoring + unlearning (GPU)
+torch>=2.3
+transformers>=4.44
+peft>=0.12
+bitsandbytes>=0.43
+accelerate>=0.33
