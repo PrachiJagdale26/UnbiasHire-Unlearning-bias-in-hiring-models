@@ -47,7 +47,16 @@ from weak ones.
    - **KL to base**: on general text, using the frozen base through `disable_adapter()`
      (no second model copy)
 
-## Quick start
+## Run it on a free GPU
+
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/PrachiJagdale26/UnbiasHire-Unlearning-bias-in-hiring-models/blob/main/notebooks/baseline_audit.ipynb)
+
+`notebooks/baseline_audit.ipynb` runs the whole pipeline on a Colab T4: generate data,
+baseline audit, optional unlearning, audit again, download the results. It defaults to
+`Qwen/Qwen2.5-7B-Instruct` (no access request). Llama models are gated: accept the
+licence on Hugging Face and log in inside the notebook.
+
+## Quick start (local)
 
 ```bash
 pip install -r requirements.txt
@@ -92,7 +101,10 @@ python -m pytest -q tests
 
 - Working and tested on CPU: data generator, metrics, audit, bandits, losses, and a full
   training-loop smoke test on a tiny random Llama.
-- **Not yet run on a real model.** Baseline numbers need a GPU.
+- **Not yet run on a real model.** Baseline numbers need a GPU: use the Colab notebook.
+- The audit reports how much probability the model puts on the score digits. If that is
+  below 0.5, the model is not really answering with a score: fix the prompt before
+  trusting the numbers.
 
 ## Next steps
 

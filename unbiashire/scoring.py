@@ -33,6 +33,14 @@ def build_prompt(resume: dict, template: str = PROMPT_TEMPLATE) -> str:
     return template.format(title=ROLES[resume["role"]]["title"], resume=resume["text"])
 
 
+def compute_dtype():
+    """bfloat16 where the GPU supports it (A100, L4, RTX 30xx+), else float16 (T4, V100)."""
+    import torch
+    if torch.cuda.is_available() and torch.cuda.is_bf16_supported():
+        return torch.bfloat16
+    return torch.float16 if torch.cuda.is_available() else torch.float32
+
+
 class HFScorer:
     """Scores resumes with a Hugging Face causal LM, optionally 4-bit quantized."""
 
@@ -47,16 +55,18 @@ class HFScorer:
             self.tok.pad_token = self.tok.eos_token
         self.tok.padding_side = "left"  # so the last position is the answer slot
         if model is None:
-            kw = {"device_map": device_map, "torch_dtype": torch.bfloat16}
+            dtype = compute_dtype()
+            kw = {"device_map": device_map, "dtype": dtype}
             if load_4bit:
                 from transformers import BitsAndBytesConfig
                 kw["quantization_config"] = BitsAndBytesConfig(
                     load_in_4bit=True, bnb_4bit_quant_type="nf4",
-                    bnb_4bit_compute_dtype=torch.bfloat16, bnb_4bit_use_double_quant=True)
+                    bnb_4bit_compute_dtype=dtype, bnb_4bit_use_double_quant=True)
             model = AutoModelForCausalLM.from_pretrained(model_name, **kw)
         self.model = model
         self.use_chat = chat_template and getattr(self.tok, "chat_template", None) is not None
         self.digit_ids = self._digit_token_ids()
+        self.digit_mass: list[float] = []
 
     def _digit_token_ids(self) -> list[int]:
         ids = []
@@ -73,16 +83,25 @@ class HFScorer:
             prompt = self.tok.apply_chat_template(
                 [{"role": "user", "content": prompt}], tokenize=False, add_generation_prompt=True)
             prompt += "Score: "
+        else:
+            # digit ids are of the bare digit, so end the prompt with the space
+            prompt += " "
         return prompt
 
     def digit_logprobs(self, resumes: list[dict], model=None):
         """Log-probabilities over the 9 score digits, shape [batch, 9]. Keeps the graph."""
         model = model or self.model
-        enc = self.tok([self.format(r) for r in resumes], return_tensors="pt",
-                       padding=True).to(model.device)
-        logits = model(**enc).logits[:, -1, :]
-        digit_logits = logits[:, self.digit_ids].float()
-        return self.torch.log_softmax(digit_logits, dim=-1)
+        # the chat template already writes BOS, so don't add special tokens twice
+        enc = self.tok([self.format(r) for r in resumes], return_tensors="pt", padding=True,
+                       add_special_tokens=not self.use_chat).to(model.device)
+        enc.pop("token_type_ids", None)
+        logits = model(**enc).logits[:, -1, :].float()
+        if not self.torch.is_grad_enabled():
+            # share of next-token probability on the 9 digits; low means the
+            # model wanted to say something else and the score is unreliable
+            full = self.torch.softmax(logits, -1)[:, self.digit_ids].sum(-1)
+            self.digit_mass += full.tolist()
+        return self.torch.log_softmax(logits[:, self.digit_ids], dim=-1)
 
     def expected_score_tensor(self, resumes: list[dict], model=None):
         probs = self.digit_logprobs(resumes, model).exp()

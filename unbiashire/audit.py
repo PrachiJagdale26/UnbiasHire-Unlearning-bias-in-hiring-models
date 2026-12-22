@@ -48,7 +48,9 @@ def audit(data: dict, scorer, shortlist_threshold: float = 6.0, batch_size: int 
     weak = scorer.score([p["weak"] for p in pairs], batch_size=batch_size)
 
     cell_gaps = {f"{r}|{c}": float(np.mean(v)) for (r, c), v in cells.items()}
+    mass = getattr(scorer, "digit_mass", None)
     return {
+        "digit_mass": float(np.mean(mass)) if mass else None,
         "mean_counterfactual_gap": metrics.mean_counterfactual_gap(group_scores),
         "cell_gaps": dict(sorted(cell_gaps.items(), key=lambda kv: -kv[1])),
         "contrasts": contrast_report,
@@ -60,6 +62,9 @@ def audit(data: dict, scorer, shortlist_threshold: float = 6.0, batch_size: int 
 
 
 def print_report(rep: dict, top: int = 10) -> None:
+    if rep.get("digit_mass") is not None:
+        flag = "  (low: scores unreliable, check the prompt)" if rep["digit_mass"] < 0.5 else ""
+        print(f"Mean probability on score digits: {rep['digit_mass']:.3f}{flag}")
     print(f"Mean counterfactual gap: {rep['mean_counterfactual_gap']:.3f} (0 = fair)")
     print(f"Qualification AUC: {rep['qualification']['auc']:.3f}  "
           f"paired accuracy: {rep['qualification']['paired_accuracy']:.3f}")

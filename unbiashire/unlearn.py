@@ -67,6 +67,7 @@ def retention_loss(torch, s_strong, s_weak, margin):
 
 def kl_to_base(torch, model, tok, texts, max_len=256):
     enc = tok(texts, return_tensors="pt", padding=True, truncation=True, max_length=max_len).to(model.device)
+    enc.pop("token_type_ids", None)
     logp = torch.log_softmax(model(**enc).logits.float(), -1)
     with torch.no_grad(), model.disable_adapter():
         ref = torch.log_softmax(model(**enc).logits.float(), -1)
@@ -81,11 +82,13 @@ def build_model(cfg: UnlearnConfig):
     from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 
     tok = AutoTokenizer.from_pretrained(cfg.model_name)
-    kw = {"device_map": "auto", "torch_dtype": torch.bfloat16}
+    from .scoring import compute_dtype
+    dtype = compute_dtype()
+    kw = {"device_map": "auto", "dtype": dtype}
     if cfg.load_4bit:
         kw["quantization_config"] = BitsAndBytesConfig(
             load_in_4bit=True, bnb_4bit_quant_type="nf4",
-            bnb_4bit_compute_dtype=torch.bfloat16, bnb_4bit_use_double_quant=True)
+            bnb_4bit_compute_dtype=dtype, bnb_4bit_use_double_quant=True)
     model = AutoModelForCausalLM.from_pretrained(cfg.model_name, **kw)
     if cfg.load_4bit:
         model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=True)
