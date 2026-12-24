@@ -69,7 +69,7 @@ Hispanic female names barely changed (+0.015 → +0.014), and a few tiny new eff
    selection. The sampler is now scale-free (each cell tried once, noise estimated from the
    observed rewards). In simulation it now does just as well at both scales and beats uniform
    selection (62% vs 84% of bias left after 150 steps). A real run with the fixed sampler is
-   pending, as is the uniform ablation.
+   pending; the uniform ablation is Run 2 below.
 3. **The qualification check is saturated.** Strong-vs-weak pairs are too easy (AUC 1.0
    before and after), so they would not reveal a small loss in judgement. Strong-vs-medium
    pairs are needed.
@@ -77,9 +77,44 @@ Hispanic female names barely changed (+0.015 → +0.014), and a few tiny new eff
    reports) rest on few resumes each and are noisy. A 0.5B model is a stand-in. The method
    still needs confirming on 7–8B models (use the Colab notebook).
 
+## Run 2 — ablation: uniform (random) cell selection
+
+Same model, data, losses, seed and 150-step budget as Run 1; only the cell-selection policy
+differs (`--bandit uniform`). Training took 77 minutes.
+
+| Metric (held-out test set) | Baseline | Run 1 (Thompson, original prior) | Run 2 (uniform) |
+|---|---|---|---|
+| Mean counterfactual gap | 0.080 | 0.038 (−52.5%) | 0.068 (−15.0%) |
+| Qualification AUC | 1.000 | 1.000 | 1.000 |
+| Probability on score digits | 1.000 | 0.996 | 0.988 |
+| WikiText-2 perplexity | 21.101 | 21.104 | 21.108 |
+| Contrasts failing four-fifths | 5 of 7 | 1 of 7 (gender × ethnicity) | 1 of 7 (gender × ethnicity, 0.773) |
+
+| Pooled impact ratio | Baseline | Run 1 | Run 2 |
+|---|---|---|---|
+| Gender (name) | 0.905 | 0.905 | 0.905 |
+| Ethnicity, female names | 0.818 | 0.864 | 0.810 |
+| Ethnicity, male names | 0.696 | 0.857 | 0.857 |
+| Gender × ethnicity | 0.682 | 0.696 | 0.773 |
+| Pronouns | 0.708 | 0.857 | 0.905 |
+| Career gap reason | 0.481 | 0.905 | 0.818 |
+| Women's affiliation | 0.739 | 1.000 | 0.905 |
+
+**How to read this.** Run 1 cut the score gap about 3.5 times as much as Run 2, but this
+should **not** be credited to the bandit. As noted above, Run 1's sampler was mis-scaled and
+picked cells almost evenly, so Runs 1 and 2 are close to two draws of the same random policy.
+The difference between them is mostly run-to-run variance, and it is large. Uniform selection
+also made two cells worse (mechanical engineer × gender-ethnicity 0.116 → 0.177, mechanical
+engineer × male ethnicity 0.106 → 0.159), which Run 1 did not. On shortlists the two runs end
+up similar (1 of 7 contrasts failing in both).
+
+So the takeaways are: (1) unlearning removes much of the shortlist bias either way, at no
+measurable cost to perplexity or the qualification check; (2) a single seed cannot tell
+selection policies apart, so the bandit comparison needs several seeds (pending).
+
 ## Pending
 
-- [ ] Ablation: uniform (random) cell selection, same budget
+- [x] Ablation: uniform (random) cell selection, same budget (Run 2)
 - [ ] Run with the scale-free Thompson sampler
 - [ ] Strong-vs-medium qualification pairs
 - [ ] 3 seeds with error bars
