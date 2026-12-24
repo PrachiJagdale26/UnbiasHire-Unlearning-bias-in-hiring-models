@@ -23,29 +23,58 @@ import numpy as np
 
 
 class DiscountedThompson:
-    def __init__(self, arms: list, gamma: float = 0.95, prior_mean: float = 1.0,
-                 prior_count: float = 1.0, noise_sd: float = 0.5, seed: int = 0):
+    """Gaussian Thompson sampling with discounting, scale-free by default.
+
+    Every arm is pulled once first; after that the reward noise is estimated
+    from the observed rewards (discounted variance around each arm's mean), so
+    the sampler behaves the same whether gaps are ~1.0 (mock) or ~0.05 (real
+    models). Passing prior_mean / noise_sd fixes them instead (old behaviour).
+    """
+
+    def __init__(self, arms: list, gamma: float = 0.95, prior_mean: float | None = None,
+                 prior_count: float = 1.0, noise_sd: float | None = None, seed: int = 0):
         self.arms = list(arms)
-        self.gamma, self.noise_sd = gamma, noise_sd
+        self.gamma, self.fixed_sd = gamma, noise_sd
         k = len(self.arms)
-        # optimistic prior so every arm gets tried early
-        self.sum = np.full(k, prior_mean * prior_count)
-        self.count = np.full(k, prior_count)
+        self.sum, self.sumsq, self.count = np.zeros(k), np.zeros(k), np.zeros(k)
+        if prior_mean is not None:
+            self.sum[:] = prior_mean * prior_count
+            self.sumsq[:] = prior_mean ** 2 * prior_count
+            self.count[:] = prior_count
         self.rng = np.random.default_rng(seed)
 
+    def _noise_sd(self) -> float:
+        if self.fixed_sd is not None:
+            return self.fixed_sd
+        tried = self.count > 0
+        n = self.count[tried].sum()
+        if n < 2:
+            return 1.0
+        mean = self.sum[tried] / self.count[tried]
+        var = (self.sumsq[tried] - self.count[tried] * mean ** 2).sum() / n
+        spread = np.std(mean) if tried.sum() > 1 else 0.0
+        # pooled within-arm sd; fall back to the spread between arms early on
+        return float(max(np.sqrt(max(var, 0.0)), 0.5 * spread, 1e-4))
+
     def select(self) -> int:
+        untried = np.where(self.count == 0)[0]
+        if len(untried):
+            return int(self.rng.choice(untried))
         mean = self.sum / self.count
-        sd = self.noise_sd / np.sqrt(self.count)
+        sd = self._noise_sd() / np.sqrt(self.count)
         return int(np.argmax(self.rng.normal(mean, sd)))
 
     def update(self, arm: int, reward: float) -> None:
         self.sum *= self.gamma
+        self.sumsq *= self.gamma
         self.count *= self.gamma
         self.sum[arm] += reward
+        self.sumsq[arm] += reward ** 2
         self.count[arm] += 1.0
 
     def estimates(self) -> dict:
-        return {a: float(m) for a, m in zip(self.arms, self.sum / self.count)}
+        with np.errstate(invalid="ignore", divide="ignore"):
+            return {a: float(m) for a, m in zip(self.arms, self.sum / self.count)}
 
 
 class SlidingWindowUCB:

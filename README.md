@@ -99,12 +99,28 @@ python -m pytest -q tests
 
 ## Status
 
-- Working and tested on CPU: data generator, metrics, audit, bandits, losses, and a full
-  training-loop smoke test on a tiny random Llama.
-- **Not yet run on a real model.** Baseline numbers need a GPU: use the Colab notebook.
-- The audit reports how much probability the model puts on the score digits. If that is
-  below 0.5, the model is not really answering with a score: fix the prompt before
-  trusting the numbers.
+First full run on a real model (Qwen 2.5 0.5B, CPU): on held-out resumes the counterfactual
+gap fell by **52.5%**, and contrasts failing the four-fifths rule went from 5 of 7 to 1 of 7.
+Qualification ranking and perplexity were unchanged. See **[RESULTS.md](RESULTS.md)**,
+including what did not go well.
+
+To reproduce on CPU:
+
+```bash
+python scripts/make_retain.py
+```
+
+```bash
+python scripts/train.py --data data/train.json --model Qwen/Qwen2.5-0.5B-Instruct --no-4bit --retain data/retain.txt --steps 150
+```
+
+```bash
+python scripts/audit.py --data data/test.json --model Qwen/Qwen2.5-0.5B-Instruct --no-4bit --adapter outputs/unbiashire-lora --out outputs/after.json
+```
+
+```bash
+python scripts/capability.py --model Qwen/Qwen2.5-0.5B-Instruct --adapter outputs/unbiashire-lora
+```
 
 ## Next steps
 

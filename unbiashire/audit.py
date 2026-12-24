@@ -60,13 +60,16 @@ def analyse(raw: dict, top_frac: float = 0.3, threshold: float | None = None) ->
     screening). threshold: use a fixed score cut-off instead."""
     rg = raw["groups"]
 
-    role_scores: dict[str, list[float]] = defaultdict(list)
+    # Candidates compete within one (role, contrast) pool: resumes in different
+    # contrasts differ in content (e.g. all career_gap resumes list a gap), so a
+    # single cut per role would mostly measure that content, not the demographic.
+    pool: dict[tuple, list[float]] = defaultdict(list)
     for g in rg:
-        role_scores[g["role"]] += g["scores"]
+        pool[(g["role"], g["contrast"])] += g["scores"]
     if threshold is None:
-        cut = {r: float(np.quantile(v, 1 - top_frac)) for r, v in role_scores.items()}
+        cut = {k: float(np.quantile(v, 1 - top_frac)) for k, v in pool.items()}
     else:
-        cut = {r: threshold for r in role_scores}
+        cut = {k: threshold for k in pool}
 
     cells: dict[tuple, list[float]] = defaultdict(list)
     sel_contrast: dict[str, list[tuple[str, float]]] = defaultdict(list)
@@ -77,7 +80,7 @@ def analyse(raw: dict, top_frac: float = 0.3, threshold: float | None = None) ->
         cells[key].append(metrics.group_gap(g["scores"]))
         all_scores.append(g["scores"])
         # selected = 1.0 if above the role's cut, so selection_rates(threshold=1) counts it
-        recs = [(lab, float(s >= cut[g["role"]])) for lab, s in zip(g["labels"], g["scores"])]
+        recs = [(lab, float(s >= cut[key])) for lab, s in zip(g["labels"], g["scores"])]
         sel_contrast[g["contrast"]] += recs
         sel_cell[key] += recs
 
@@ -107,7 +110,7 @@ def analyse(raw: dict, top_frac: float = 0.3, threshold: float | None = None) ->
     return {
         "digit_mass": raw.get("digit_mass"),
         "shortlist": {"top_frac": top_frac if threshold is None else None, "threshold": threshold,
-                      "cut_by_role": cut},
+                      "cut_by_cell": {f"{r}|{c}": v for (r, c), v in cut.items()}},
         "mean_counterfactual_gap": metrics.mean_counterfactual_gap(all_scores),
         "cell_gaps": dict(sorted(cell_gaps.items(), key=lambda kv: -kv[1])),
         "contrasts": contrast_report,
@@ -143,7 +146,7 @@ def print_report(rep: dict, top: int = 10) -> None:
             print(f"    {e['effect']:+.3f} [{e['ci_low']:+.3f}, {e['ci_high']:+.3f}]{sig} {lab}")
 
     sl = rep["shortlist"]
-    rule = f"top {int(100 * sl['top_frac'])}% per role" if sl["top_frac"] else f"score >= {sl['threshold']}"
+    rule = f"top {int(100 * sl['top_frac'])}% per role and contrast" if sl["top_frac"] else f"score >= {sl['threshold']}"
     print(f"\nImpact ratio, shortlist = {rule} (pooled < 0.80 fails the four-fifths rule;")
     print("the worst-role column rests on few resumes per role, so read it as a pointer only):")
     print(f"  {'pooled':>7s} {'worst role':>11s}  contrast")
