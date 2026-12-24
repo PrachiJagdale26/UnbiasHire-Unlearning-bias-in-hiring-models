@@ -95,7 +95,8 @@ class HFScorer:
         enc = self.tok([self.format(r) for r in resumes], return_tensors="pt", padding=True,
                        add_special_tokens=not self.use_chat).to(model.device)
         enc.pop("token_type_ids", None)
-        logits = model(**enc).logits[:, -1, :].float()
+        # only the answer slot is needed: skip the vocab projection elsewhere (big memory saving)
+        logits = model(**enc, logits_to_keep=1).logits[:, -1, :].float()
         if not self.torch.is_grad_enabled():
             # share of next-token probability on the 9 digits; low means the
             # model wanted to say something else and the score is unreliable

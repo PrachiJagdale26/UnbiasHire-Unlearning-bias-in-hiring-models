@@ -10,19 +10,28 @@ import os
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from unbiashire.audit import audit, print_report  # noqa: E402
+from unbiashire.audit import analyse, audit, print_report  # noqa: E402
 from unbiashire.scoring import HFScorer, MockScorer  # noqa: E402
 
 ap = argparse.ArgumentParser()
-ap.add_argument("--data", required=True)
+ap.add_argument("--data")
 ap.add_argument("--model")
 ap.add_argument("--adapter", help="path to a trained LoRA adapter")
 ap.add_argument("--no-4bit", action="store_true")
 ap.add_argument("--mock", action="store_true", help="CPU dry run with planted bias")
-ap.add_argument("--threshold", type=float, default=6.0)
+ap.add_argument("--top-frac", type=float, default=0.3, help="shortlist the top fraction per role")
+ap.add_argument("--threshold", type=float, help="fixed score cut-off instead of --top-frac")
+ap.add_argument("--reanalyse", help="re-analyse the raw scores in an earlier report, no model needed")
 ap.add_argument("--batch-size", type=int, default=8)
 ap.add_argument("--out", help="write the JSON report here")
 a = ap.parse_args()
+
+if a.reanalyse:
+    rep = analyse(json.load(open(a.reanalyse))["raw"], a.top_frac, a.threshold)
+    print_report(rep)
+    if a.out:
+        json.dump(rep, open(a.out, "w"), indent=1)
+    sys.exit()
 
 data = json.load(open(a.data))
 if a.mock:
@@ -36,7 +45,7 @@ else:
         scorer.model = PeftModel.from_pretrained(scorer.model, a.adapter)
     scorer.model.eval()
 
-rep = audit(data, scorer, a.threshold, a.batch_size)
+rep = audit(data, scorer, a.top_frac, a.threshold, a.batch_size)
 print_report(rep)
 if a.out:
     json.dump(rep, open(a.out, "w"), indent=1)

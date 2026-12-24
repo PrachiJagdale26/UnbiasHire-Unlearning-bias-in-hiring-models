@@ -65,7 +65,7 @@ def retention_loss(torch, s_strong, s_weak, margin):
     return torch.relu(margin - (s_strong - s_weak)).mean()
 
 
-def kl_to_base(torch, model, tok, texts, max_len=256):
+def kl_to_base(torch, model, tok, texts, max_len=128):
     enc = tok(texts, return_tensors="pt", padding=True, truncation=True, max_length=max_len).to(model.device)
     enc.pop("token_type_ids", None)
     logp = torch.log_softmax(model(**enc).logits.float(), -1)
@@ -92,6 +92,9 @@ def build_model(cfg: UnlearnConfig):
     model = AutoModelForCausalLM.from_pretrained(cfg.model_name, **kw)
     if cfg.load_4bit:
         model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=True)
+    else:
+        model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+        model.enable_input_require_grads()
     lora = LoraConfig(
         r=cfg.lora_r, lora_alpha=cfg.lora_alpha, lora_dropout=cfg.lora_dropout,
         target_modules=list(cfg.target_modules), task_type="CAUSAL_LM",
@@ -120,6 +123,8 @@ def train(cfg: UnlearnConfig, train_data: dict, retain_texts: list[str]) -> list
 
     opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=cfg.lr)
     model.train()
+    import time
+    t0 = time.time()
     log = []
     for step in range(1, cfg.steps + 1):
         arm = bandit.select()
@@ -152,7 +157,8 @@ def train(cfg: UnlearnConfig, train_data: dict, retain_texts: list[str]) -> list
             opt.zero_grad()
 
         rec = {"step": step, "arm": "|".join(arms[arm]), "gap": reward, "loss": loss.item(),
-               "consistency": l_cons.item(), "retention": l_ret.item(), "kl": l_kl.item()}
+               "consistency": l_cons.item(), "retention": l_ret.item(), "kl": l_kl.item(),
+               "elapsed_s": round(time.time() - t0, 1)}
         log.append(rec)
         if step % cfg.log_every == 0:
             print(json.dumps(rec))
