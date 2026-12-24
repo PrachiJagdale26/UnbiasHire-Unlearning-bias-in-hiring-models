@@ -81,7 +81,28 @@ class SlidingWindowUCB:
         return {a: (float(s / c) if c else float("nan")) for a, s, c in zip(self.arms, sums, counts)}
 
 
+class Uniform:
+    """Ablation baseline: pick a cell uniformly at random, ignoring rewards."""
+
+    def __init__(self, arms: list, seed: int = 0):
+        self.arms = list(arms)
+        self.rng = np.random.default_rng(seed)
+        self.sums, self.counts = np.zeros(len(arms)), np.zeros(len(arms))
+
+    def select(self) -> int:
+        return int(self.rng.integers(len(self.arms)))
+
+    def update(self, arm: int, reward: float) -> None:
+        self.sums[arm] += reward
+        self.counts[arm] += 1
+
+    def estimates(self) -> dict:
+        return {a: (float(s / c) if c else float("nan")) for a, s, c in zip(self.arms, self.sums, self.counts)}
+
+
 def make_bandit(kind: str, arms: list, **kw):
+    if kind == "uniform":
+        return Uniform(arms, **kw)
     if kind == "thompson":
         return DiscountedThompson(arms, **kw)
     if kind == "ucb":

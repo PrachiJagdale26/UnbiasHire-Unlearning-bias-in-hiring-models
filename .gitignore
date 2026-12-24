@@ -4,3 +4,4 @@ outputs/
 data/*.json
 !data/.gitkeep
 .pytest_cache/
+data/retain.txt
