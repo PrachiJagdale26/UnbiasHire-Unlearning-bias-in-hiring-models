@@ -99,9 +99,11 @@ python -m pytest -q tests
 
 ## Status
 
-First full run on a real model (Qwen 2.5 0.5B, CPU): on held-out resumes the counterfactual
-gap fell by **52.5%**, and contrasts failing the four-fifths rule went from 5 of 7 to 1 of 7.
-Qualification ranking and perplexity were unchanged. See **[RESULTS.md](RESULTS.md)**,
+Three single-seed runs on a real model (Qwen 2.5 0.5B, CPU, 150 steps each). On held-out
+resumes, contrasts failing the four-fifths rule went from 5 of 7 to 0 of 7 with the
+scale-free bandit (1 of 7 with near-random selection), and the counterfactual gap fell by
+15–52% across runs. Qualification ranking and perplexity were unchanged. One seed per policy
+cannot yet show the bandit beats random selection overall. See **[RESULTS.md](RESULTS.md)**,
 including what did not go well.
 
 To reproduce on CPU:
@@ -125,7 +127,8 @@ python scripts/capability.py --model Qwen/Qwen2.5-0.5B-Instruct --adapter output
 ## Next steps
 
 - [ ] Baseline audit on Llama 3.1 8B, Qwen 2.5 7B, Mistral 7B
-- [ ] Ablations: random vs bandit cell selection; JS vs gradient ascent vs NPO; with/without retention loss
+- [x] Random vs bandit cell selection (single seed, see RESULTS.md)
+- [ ] Ablations: multiple seeds per selection policy; JS vs gradient ascent vs NPO; with/without retention loss
 - [ ] Baseline "LoRA without the fairness loss", to separate fine-tuning gains from debiasing gains
 - [ ] Activation patching to find bias-carrying layers → `--layers`
 - [ ] Robustness: paraphrased resumes, other prompt templates, relearning attack

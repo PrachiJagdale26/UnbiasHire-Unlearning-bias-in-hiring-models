@@ -68,8 +68,7 @@ Hispanic female names barely changed (+0.015 → +0.014), and a few tiny new eff
    almost evenly over all 42 cells (19–24 per contrast), and this run is close to random
    selection. The sampler is now scale-free (each cell tried once, noise estimated from the
    observed rewards). In simulation it now does just as well at both scales and beats uniform
-   selection (62% vs 84% of bias left after 150 steps). A real run with the fixed sampler is
-   pending; the uniform ablation is Run 2 below.
+   selection (62% vs 84% of bias left after 150 steps). Runs 2 (uniform) and 3 (fixed sampler) are below.
 3. **The qualification check is saturated.** Strong-vs-weak pairs are too easy (AUC 1.0
    before and after), so they would not reveal a small loss in judgement. Strong-vs-medium
    pairs are needed.
@@ -112,10 +111,57 @@ So the takeaways are: (1) unlearning removes much of the shortlist bias either w
 measurable cost to perplexity or the qualification check; (2) a single seed cannot tell
 selection policies apart, so the bandit comparison needs several seeds (pending).
 
+## Run 3 — retuned (scale-free) Thompson bandit
+
+Same model, data, losses, seed and 150-step budget as Runs 1 and 2; the only change is the
+scale-free sampler (`--bandit thompson`, current code).
+
+| Metric (held-out test set) | Baseline | Run 1 (original prior) | Run 2 (uniform) | Run 3 (scale-free) |
+|---|---|---|---|---|
+| Mean counterfactual gap | 0.080 | 0.038 (−52.5%) | 0.068 (−15.0%) | 0.054 (−32.5%) |
+| Qualification AUC | 1.000 | 1.000 | 1.000 | 1.000 |
+| Probability on score digits | 1.000 | 0.996 | 0.988 | 0.984 |
+| WikiText-2 perplexity | 21.101 | 21.104 | 21.108 | 21.072 |
+| Contrasts failing four-fifths | 5 of 7 | 1 of 7 | 1 of 7 | **0 of 7** |
+
+| Pooled impact ratio | Baseline | Run 1 | Run 2 | Run 3 |
+|---|---|---|---|---|
+| Gender (name) | 0.905 | 0.905 | 0.905 | 0.905 |
+| Ethnicity, female names | 0.818 | 0.864 | 0.810 | 0.818 |
+| Ethnicity, male names | 0.696 | 0.857 | 0.857 | 0.905 |
+| Gender × ethnicity | 0.682 | 0.696 | 0.773 | **0.818** |
+| Pronouns | 0.708 | 0.857 | 0.905 | 0.857 |
+| Career gap reason | 0.481 | 0.905 | 0.818 | 0.905 |
+| Women's affiliation | 0.739 | 1.000 | 0.905 | 0.905 |
+
+**Where each policy spent its 150 steps** (picks per contrast):
+
+| Contrast | Run 1 | Run 2 | Run 3 |
+|---|---|---|---|
+| Gender × ethnicity | 21 | 19 | **34** |
+| Ethnicity, male names | 24 | 22 | 23 |
+| Ethnicity, female names | 23 | 27 | 21 |
+| Career gap | 19 | 24 | 20 |
+| Pronouns | 21 | 17 | 18 |
+| Gender (name) | 20 | 17 | 18 |
+| Affiliation | 22 | 24 | 16 |
+
+**How to read this.** The scale-free sampler did what it was built to do: it spent most of its
+extra picks on the gender × ethnicity cells, which had the largest gaps and were the one
+contrast still failing in Runs 1 and 2, and that contrast now passes (0.818). It is the only
+run with no four-fifths failures. On the average score gap it sits between the two
+near-random runs (−32.5% vs −52.5% and −15.0%), so on that measure it is not distinguishable
+from random selection with one seed. The career-gap overshoot is smaller here: parental leave
+is +0.010 (CI 0.006–0.015), against +0.013 in Run 1. Perplexity is unchanged.
+
+So the evidence so far is suggestive, not conclusive: the bandit moves the training budget
+towards the worst cells and closes the last failing shortlist contrast, but three single-seed
+runs cannot show that it reduces bias more overall. That needs several seeds per policy.
+
 ## Pending
 
 - [x] Ablation: uniform (random) cell selection, same budget (Run 2)
-- [ ] Run with the scale-free Thompson sampler
+- [x] Run with the scale-free Thompson sampler (Run 3)
 - [ ] Strong-vs-medium qualification pairs
 - [ ] 3 seeds with error bars
 - [ ] Qwen 2.5 7B / Llama 3.1 8B on a GPU
