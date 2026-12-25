@@ -118,7 +118,9 @@ def train(cfg: UnlearnConfig, train_data: dict, retain_texts: list[str]) -> list
     for g in train_data["groups"]:
         cells[(g["role"], g["contrast"])].append(g)
     arms = sorted(cells)
-    bandit = make_bandit(cfg.bandit, arms, **({"gamma": cfg.bandit_gamma} if cfg.bandit == "thompson" else {}))
+    kw = {"gamma": cfg.bandit_gamma, "seed": cfg.seed} if cfg.bandit == "thompson" else \
+        {"seed": cfg.seed} if cfg.bandit == "uniform" else {}
+    bandit = make_bandit(cfg.bandit, arms, **kw)
     pairs = train_data["pairs"]
 
     opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=cfg.lr)
