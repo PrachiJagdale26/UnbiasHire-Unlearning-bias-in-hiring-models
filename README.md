@@ -99,11 +99,14 @@ python -m pytest -q tests
 
 ## Status
 
-Seven runs on a real model (Qwen 2.5 0.5B, CPU, 150 steps each), including 3 seeds each for
-random and bandit cell selection. On held-out resumes, unlearning cut the counterfactual gap
-by 11–53% and contrasts failing the four-fifths rule from 5 of 7 to 0–2, with qualification
-ranking and perplexity unchanged. **At this scale the bandit did not beat random selection**
-(gap reduction 29% ± 17 vs 34% ± 16), and the career-gap correction overshoots in most runs.
+Ten runs on a real model (Qwen 2.5 0.5B, CPU, 150 steps each), including 3 seeds each for
+random selection, the bandit at a constant learning rate, and the bandit with a cosine
+schedule. On held-out resumes, unlearning cut the counterfactual gap by 11–53% and contrasts
+failing the four-fifths rule from 5 of 7 to 0–2, with qualification ranking and perplexity
+unchanged. **At this scale the bandit did not beat random selection** (gap reduction 29% ± 17
+vs 34% ± 16). At a constant rate the career-gap correction overshot (parental leave went from
+penalised to favoured); the cosine schedule, now the default, fixes that on 3 of 3 seeds and
+weighs achievements and skills more evenly against years of experience.
 See **[RESULTS.md](RESULTS.md)**, including what did not go well.
 
 To reproduce on CPU:

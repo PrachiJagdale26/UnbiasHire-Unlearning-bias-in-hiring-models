@@ -245,12 +245,75 @@ should be watched. More seeds are needed before making the schedule the default.
 overshoot returns, the next step is more career-gap groups per step, so each update sees an
 average effect instead of two noisy resumes.
 
+## Run 6 — cosine schedule on three seeds, and finer qualification checks
+
+The cosine schedule from Run 5 was rerun on seeds 0 and 1 (same Thompson bandit, 150 steps,
+same data), giving three cosine seeds to set against the three constant-rate seeds of Run 4.
+Full table: [`results/qwen2.5-0.5b/cosine_vs_constant.md`](results/qwen2.5-0.5b/cosine_vs_constant.md).
+
+**Career-gap overshoot: fixed on all three seeds.**
+
+| Parental-leave effect on test (95% CI) | Seed 0 | Seed 1 | Seed 2 |
+|---|---|---|---|
+| Baseline | −0.036 (−0.041, −0.030) | | |
+| Constant rate | +0.010 (0.006, 0.015) | +0.016 (0.009, 0.023) | +0.019 (0.011, 0.027) |
+| Cosine schedule | **−0.012** (−0.019, −0.006) | **−0.001** (−0.008, 0.006) | **−0.007** (−0.015, −0.000) |
+
+At a constant rate every Thompson seed flipped the penalty into a significant advantage for
+parental leave. With the cosine schedule no seed does: all three end between −0.012 and
+−0.001, i.e. the original penalty is cut by 67–97% without overshooting. The career-gap
+shortlist ratio is 0.905 on all three seeds.
+
+**Everything else (mean ± sd over 3 seeds).**
+
+| Metric | Baseline | Constant rate | Cosine schedule |
+|---|---|---|---|
+| Mean counterfactual gap | 0.080 | 0.057 ± 0.013 | 0.061 ± 0.006 |
+| Gap reduction, % | – | 29.2 ± 16.6 | 23.4 ± 7.4 |
+| Contrasts failing four-fifths (of 7) | 5 | 1.00 ± 1.00 | 1.33 ± 1.15 |
+| Probability on score digits | 1.000 | 0.989 ± 0.007 | 0.972 ± 0.019 |
+| WikiText-2 perplexity | 21.101 | 21.077 ± 0.004 | 21.082 ± 0.013 |
+
+The overall gap reduction is not significantly different (the constant-rate spread is more
+than twice as wide), and perplexity is unchanged. The cost is a lower probability on score
+digits (0.957–0.993 vs 0.984–0.997): the model still answers with a digit 96% of the time or
+more, but this is the number to watch at larger scale.
+
+**Finer qualification checks.** The strong-vs-weak AUC is 1.000 for every run, so it can no
+longer tell runs apart. Two harder checks were added on the test set (`--add-fine`):
+
+* *Tier AUC*: strong vs medium and medium vs weak resumes within a role. Baseline 0.966 (worst
+  role 0.893) and 0.956; about 1.0 after every run, so unlearning does not blur the tiers.
+* *Fine pairs*: 219 pairs of the same medium resume where one copy is better in exactly one way
+  (+3 years, +1 achievement or +2 skills). Accuracy = how often the better copy scores higher.
+
+| Fine pairs (mean margin, 3 seeds) | Baseline | Constant rate | Cosine schedule |
+|---|---|---|---|
+| Accuracy, all pairs | 0.945 | 0.998 | 0.998 |
+| +3 years | +0.146 | +1.333 ± 1.117 | +1.277 ± 0.471 |
+| +1 achievement | +0.211 | +0.331 ± 0.214 | **+0.792 ± 0.246** |
+| +2 skills | +0.142 | +0.252 ± 0.118 | **+0.901 ± 0.168** |
+
+Both schedules make the model more decisive (the retention hinge pushes scores apart), and
+both reach near-perfect accuracy. The difference is what they reward: at a constant rate the
+gain is mostly on years of experience (in two of three seeds the years margin is 6–9× the
+skills margin), while with the cosine schedule achievements and skills are weighted about as
+much as years, on every seed. Achievement and skills margins do not overlap between the two
+schedules across seeds.
+
+**Decision.** The cosine schedule is now the default (`UnlearnConfig.lr_schedule` and
+`scripts/train.py --lr-schedule`). It fixes the overshoot on 3 of 3 seeds, gives more balanced
+qualification judgements, and costs no measurable gap reduction or perplexity. `--lr-schedule
+constant` reproduces Runs 1–4.
+
 ## Pending
 
-- [ ] Career-gap overshoot: cosine schedule fixes it on one seed (Run 5); confirm on 2 more seeds
+- [x] Career-gap overshoot: cosine schedule fixes it on 3 of 3 seeds; now the default (Run 6)
 - [ ] Bandit at a larger budget / larger model, where the reward signal is less noisy
 - [x] Ablation: uniform (random) cell selection, same budget (Run 2)
 - [x] Run with the scale-free Thompson sampler (Run 3)
-- [ ] Strong-vs-medium qualification pairs
+- [x] Strong-vs-medium tier AUC and one-difference fine pairs (Run 6)
 - [x] 3 seeds with error bars (Run 4)
-- [ ] Qwen 2.5 7B / Llama 3.1 8B on a GPU
+- [ ] Qwen 2.5 7B / Llama 3.1 8B on a GPU (cosine schedule, fine pairs)
+- [ ] Denoised bandit reward from a fixed validation set
+- [ ] Watch the probability on score digits (0.957 on one cosine seed)

@@ -1,0 +1,41 @@
+{
+ "run": "after_qwen0.5b_thompson_s0_cosine",
+ "tiers": {
+  "strong_vs_medium": 1.0,
+  "strong_vs_medium_worst_role": 1.0,
+  "medium_vs_weak": 1.0,
+  "medium_vs_weak_worst_role": 1.0,
+  "strong_vs_weak": 1.0,
+  "strong_vs_weak_worst_role": 1.0
+ },
+ "fine": {
+  "years": {
+   "accuracy": 1.0,
+   "margin": 1.6800099465905167,
+   "ci_low": 1.6243578867084822,
+   "ci_high": 1.7356620064725512,
+   "n": 82
+  },
+  "achievement": {
+   "accuracy": 1.0,
+   "margin": 1.0493232572779936,
+   "ci_low": 0.9581372012912655,
+   "ci_high": 1.1405093132647217,
+   "n": 68
+  },
+  "skills": {
+   "accuracy": 1.0,
+   "margin": 1.081745970076409,
+   "ci_low": 1.029012837811249,
+   "ci_high": 1.1344791023415688,
+   "n": 69
+  },
+  "all": {
+   "accuracy": 1.0,
+   "margin": 1.2956861600483933,
+   "ci_low": 1.2403826963628901,
+   "ci_high": 1.3509896237338965,
+   "n": 219
+  }
+ }
+}

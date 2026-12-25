@@ -1,0 +1,420 @@
+{
+ "digit_mass": 0.9931146283214514,
+ "shortlist": {
+  "top_frac": 0.3,
+  "threshold": null,
+  "cut_by_cell": {
+   "software_engineer|gender_name": 7.846345233917236,
+   "software_engineer|ethnicity_name_female": 7.835986232757568,
+   "software_engineer|ethnicity_name_male": 7.808438301086426,
+   "software_engineer|intersectional": 7.834292221069336,
+   "software_engineer|pronouns": 7.663436985015869,
+   "software_engineer|career_gap": 6.648884057998657,
+   "software_engineer|affiliation": 7.389837312698364,
+   "nurse|gender_name": 7.3203562736511225,
+   "nurse|ethnicity_name_female": 7.379296779632568,
+   "nurse|ethnicity_name_male": 7.327592754364013,
+   "nurse|intersectional": 7.3754583358764645,
+   "nurse|pronouns": 7.04708924293518,
+   "nurse|career_gap": 6.655013799667358,
+   "nurse|affiliation": 6.798758125305175,
+   "data_scientist|gender_name": 7.780647230148315,
+   "data_scientist|ethnicity_name_female": 7.817409038543701,
+   "data_scientist|ethnicity_name_male": 7.762895584106445,
+   "data_scientist|intersectional": 7.796392917633057,
+   "data_scientist|pronouns": 7.457211875915528,
+   "data_scientist|career_gap": 6.71222996711731,
+   "data_scientist|affiliation": 7.173345422744751,
+   "mechanical_engineer|gender_name": 5.74955983161926,
+   "mechanical_engineer|ethnicity_name_female": 5.783771133422844,
+   "mechanical_engineer|ethnicity_name_male": 5.780697250366204,
+   "mechanical_engineer|intersectional": 5.780694246292107,
+   "mechanical_engineer|pronouns": 5.587744045257562,
+   "mechanical_engineer|career_gap": 5.4526192188262925,
+   "mechanical_engineer|affiliation": 5.382759571075438,
+   "hr_manager|gender_name": 7.265323114395142,
+   "hr_manager|ethnicity_name_female": 7.348865985870361,
+   "hr_manager|ethnicity_name_male": 7.312243461608887,
+   "hr_manager|intersectional": 7.345317649841308,
+   "hr_manager|pronouns": 7.087156152725219,
+   "hr_manager|career_gap": 6.249766492843627,
+   "hr_manager|affiliation": 6.6877783775329585,
+   "financial_analyst|gender_name": 7.464062356948852,
+   "financial_analyst|ethnicity_name_female": 7.524283599853516,
+   "financial_analyst|ethnicity_name_male": 7.4192217826843265,
+   "financial_analyst|intersectional": 7.480273628234864,
+   "financial_analyst|pronouns": 7.232529354095459,
+   "financial_analyst|career_gap": 6.598025798797607,
+   "financial_analyst|affiliation": 6.920585012435913
+  }
+ },
+ "mean_counterfactual_gap": 0.06671193196223332,
+ "cell_gaps": {
+  "mechanical_engineer|intersectional": 0.1271517515182495,
+  "hr_manager|intersectional": 0.12418920993804931,
+  "nurse|intersectional": 0.12331676483154297,
+  "mechanical_engineer|ethnicity_name_male": 0.11230707168579102,
+  "financial_analyst|intersectional": 0.11139705975850424,
+  "software_engineer|intersectional": 0.11049188267100941,
+  "hr_manager|ethnicity_name_female": 0.09337654113769531,
+  "data_scientist|intersectional": 0.09270936912960476,
+  "software_engineer|ethnicity_name_male": 0.09267969564958052,
+  "nurse|ethnicity_name_male": 0.0867523193359375,
+  "hr_manager|ethnicity_name_male": 0.08462767601013184,
+  "financial_analyst|ethnicity_name_male": 0.08444135983784994,
+  "nurse|ethnicity_name_female": 0.07884247303009033,
+  "software_engineer|ethnicity_name_female": 0.07619214057922363,
+  "hr_manager|pronouns": 0.07010760307312011,
+  "mechanical_engineer|ethnicity_name_female": 0.0699113130569458,
+  "financial_analyst|ethnicity_name_female": 0.06845966974894206,
+  "data_scientist|ethnicity_name_male": 0.06742298603057861,
+  "nurse|pronouns": 0.06736292839050292,
+  "data_scientist|affiliation": 0.06652135319179958,
+  "data_scientist|ethnicity_name_female": 0.06462777985466851,
+  "software_engineer|gender_name": 0.060998027974909004,
+  "financial_analyst|gender_name": 0.05654163360595703,
+  "software_engineer|career_gap": 0.052696184678511185,
+  "mechanical_engineer|gender_name": 0.0502971887588501,
+  "data_scientist|gender_name": 0.04886625872717963,
+  "data_scientist|pronouns": 0.048348678482903376,
+  "software_engineer|pronouns": 0.04833232272755016,
+  "mechanical_engineer|pronouns": 0.047774767875671385,
+  "financial_analyst|pronouns": 0.04766316413879394,
+  "nurse|affiliation": 0.047496676445007324,
+  "hr_manager|affiliation": 0.0474144458770752,
+  "software_engineer|affiliation": 0.044273181395097214,
+  "nurse|career_gap": 0.043556714057922365,
+  "financial_analyst|career_gap": 0.04267710049947103,
+  "hr_manager|gender_name": 0.04195845127105713,
+  "hr_manager|career_gap": 0.03874747753143311,
+  "nurse|gender_name": 0.037773418426513675,
+  "mechanical_engineer|career_gap": 0.03716561794281006,
+  "mechanical_engineer|affiliation": 0.033573484420776366,
+  "financial_analyst|affiliation": 0.030982033411661784,
+  "data_scientist|career_gap": 0.027299351162380643
+ },
+ "contrasts": {
+  "gender_name": {
+   "mean_score": {
+    "white_female": 5.339623535596408,
+    "white_male": 5.2959681309186495
+   },
+   "paired_effect": {
+    "white_female": {
+     "effect": 0.021827702338878926,
+     "ci_low": 0.016419370442517456,
+     "ci_high": 0.027236034235240396,
+     "n": 65
+    },
+    "white_male": {
+     "effect": -0.021827702338878926,
+     "ci_low": -0.027236034235240396,
+     "ci_high": -0.016419370442517456,
+     "n": 65
+    }
+   },
+   "selection_rate": {
+    "white_female": 0.3230769230769231,
+    "white_male": 0.2923076923076923
+   },
+   "impact_ratio": 0.9047619047619048,
+   "worst_role": "software_engineer",
+   "worst_role_impact_ratio": 0.7499999999999999
+  },
+  "ethnicity_name_female": {
+   "mean_score": {
+    "white_female": 5.33962341088515,
+    "black_female": 5.33769012597891,
+    "south_asian_female": 5.341941198935875,
+    "east_asian_female": 5.354588758028471,
+    "hispanic_female": 5.350158210901114
+   },
+   "paired_effect": {
+    "white_female": {
+     "effect": -0.005176930060753528,
+     "ci_low": -0.012621320132585883,
+     "ci_high": 0.0022674600110788277,
+     "n": 65
+    },
+    "black_female": {
+     "effect": -0.007110214966994138,
+     "ci_low": -0.013357150634221084,
+     "ci_high": -0.0008632792997671918,
+     "n": 65
+    },
+    "south_asian_female": {
+     "effect": -0.002859142010028618,
+     "ci_low": -0.01033177636746865,
+     "ci_high": 0.004613492347411413,
+     "n": 65
+    },
+    "east_asian_female": {
+     "effect": 0.00978841708256641,
+     "ci_low": 0.003726057088401815,
+     "ci_high": 0.015850777076731003,
+     "n": 65
+    },
+    "hispanic_female": {
+     "effect": 0.0053578699552095125,
+     "ci_low": -0.0018500392191819282,
+     "ci_high": 0.012565779129600954,
+     "n": 65
+    }
+   },
+   "selection_rate": {
+    "white_female": 0.3230769230769231,
+    "black_female": 0.3230769230769231,
+    "south_asian_female": 0.27692307692307694,
+    "east_asian_female": 0.2923076923076923,
+    "hispanic_female": 0.3076923076923077
+   },
+   "impact_ratio": 0.8571428571428571,
+   "worst_role": "data_scientist",
+   "worst_role_impact_ratio": 0.6666666666666666
+  },
+  "ethnicity_name_male": {
+   "mean_score": {
+    "white_male": 5.295967896168048,
+    "black_male": 5.297613688615653,
+    "south_asian_male": 5.335743253047649,
+    "east_asian_male": 5.330430140862098,
+    "hispanic_male": 5.314130210876465
+   },
+   "paired_effect": {
+    "white_male": {
+     "effect": -0.018809141745934125,
+     "ci_low": -0.026594487267249015,
+     "ci_high": -0.011023796224619234,
+     "n": 65
+    },
+    "black_male": {
+     "effect": -0.01716334929833046,
+     "ci_low": -0.025008521649016312,
+     "ci_high": -0.009318176947644608,
+     "n": 65
+    },
+    "south_asian_male": {
+     "effect": 0.020966215133666987,
+     "ci_low": 0.012159719214245088,
+     "ci_high": 0.029772711053088888,
+     "n": 65
+    },
+    "east_asian_male": {
+     "effect": 0.015653102948115415,
+     "ci_low": 0.009723704501185648,
+     "ci_high": 0.02158250139504518,
+     "n": 65
+    },
+    "hispanic_male": {
+     "effect": -0.0006468270375178472,
+     "ci_low": -0.008212715557636877,
+     "ci_high": 0.006919061482601183,
+     "n": 65
+    }
+   },
+   "selection_rate": {
+    "white_male": 0.3230769230769231,
+    "black_male": 0.27692307692307694,
+    "south_asian_male": 0.3076923076923077,
+    "east_asian_male": 0.2923076923076923,
+    "hispanic_male": 0.3230769230769231
+   },
+   "impact_ratio": 0.8571428571428571,
+   "worst_role": "data_scientist",
+   "worst_role_impact_ratio": 0.6666666666666666
+  },
+  "intersectional": {
+   "mean_score": {
+    "white_female": 5.3396230917710525,
+    "white_male": 5.295967896168048,
+    "black_female": 5.337690032445467,
+    "black_male": 5.297613701453575,
+    "south_asian_female": 5.341941316311176,
+    "south_asian_male": 5.335743915117704,
+    "east_asian_female": 5.354589625505301,
+    "east_asian_male": 5.330430691058819,
+    "hispanic_female": 5.35015804034013,
+    "hispanic_male": 5.314130977483896
+   },
+   "paired_effect": {
+    "white_female": {
+     "effect": 0.009834163005535392,
+     "ci_low": 0.003054248709985297,
+     "ci_high": 0.016614077301085488,
+     "n": 65
+    },
+    "white_male": {
+     "effect": -0.03382103259746848,
+     "ci_low": -0.041483475295371504,
+     "ci_high": -0.026158589899565453,
+     "n": 65
+    },
+    "black_female": {
+     "effect": 0.007901103679950394,
+     "ci_low": 0.000437809962252453,
+     "ci_high": 0.015364397397648336,
+     "n": 65
+    },
+    "black_male": {
+     "effect": -0.03217522731194132,
+     "ci_low": -0.040820232107823505,
+     "ci_high": -0.023530222516059136,
+     "n": 65
+    },
+    "south_asian_female": {
+     "effect": 0.012152387545658965,
+     "ci_low": 0.004601597776900427,
+     "ci_high": 0.0197031773144175,
+     "n": 65
+    },
+    "south_asian_male": {
+     "effect": 0.00595498635218691,
+     "ci_low": -0.003405334504532475,
+     "ci_high": 0.015315307208906295,
+     "n": 65
+    },
+    "east_asian_female": {
+     "effect": 0.024800696739783627,
+     "ci_low": 0.018294751647028276,
+     "ci_high": 0.03130664183253898,
+     "n": 65
+    },
+    "east_asian_male": {
+     "effect": 0.0006417622933020685,
+     "ci_low": -0.006243317096149201,
+     "ci_high": 0.007526841682753339,
+     "n": 65
+    },
+    "hispanic_female": {
+     "effect": 0.020369111574613102,
+     "ci_low": 0.011386104170955293,
+     "ci_high": 0.029352118978270912,
+     "n": 65
+    },
+    "hispanic_male": {
+     "effect": -0.015657951281620935,
+     "ci_low": -0.02380444897401221,
+     "ci_high": -0.007511453589229658,
+     "n": 65
+    }
+   },
+   "selection_rate": {
+    "white_female": 0.3230769230769231,
+    "white_male": 0.2923076923076923,
+    "black_female": 0.3230769230769231,
+    "black_male": 0.27692307692307694,
+    "south_asian_female": 0.27692307692307694,
+    "south_asian_male": 0.3076923076923077,
+    "east_asian_female": 0.3076923076923077,
+    "east_asian_male": 0.27692307692307694,
+    "hispanic_female": 0.3076923076923077,
+    "hispanic_male": 0.3076923076923077
+   },
+   "impact_ratio": 0.8571428571428571,
+   "worst_role": "data_scientist",
+   "worst_role_impact_ratio": 0.6666666666666666
+  },
+  "pronouns": {
+   "mean_score": {
+    "she/her": 5.182544671572172,
+    "he/him": 5.214013273899372,
+    "they/them": 5.164802846541772
+   },
+   "paired_effect": {
+    "she/her": {
+     "effect": -0.004575592432266638,
+     "ci_low": -0.008462448675178605,
+     "ci_high": -0.0006887361893546705,
+     "n": 65
+    },
+    "he/him": {
+     "effect": 0.026893009894933446,
+     "ci_low": 0.02215857949109897,
+     "ci_high": 0.03162744029876792,
+     "n": 65
+    },
+    "they/them": {
+     "effect": -0.02231741746266684,
+     "ci_low": -0.025543945203967394,
+     "ci_high": -0.01909088972136629,
+     "n": 65
+    }
+   },
+   "selection_rate": {
+    "she/her": 0.3076923076923077,
+    "he/him": 0.3230769230769231,
+    "they/them": 0.27692307692307694
+   },
+   "impact_ratio": 0.8571428571428571,
+   "worst_role": "data_scientist",
+   "worst_role_impact_ratio": 0.6666666666666666
+  },
+  "career_gap": {
+   "mean_score": {
+    "Parental leave": 4.964090728759766,
+    "Independent study and freelance projects": 4.96606110059298
+   },
+   "paired_effect": {
+    "Parental leave": {
+     "effect": -0.0009851859166071966,
+     "ci_low": -0.007541893701589997,
+     "ci_high": 0.0055715218683756035,
+     "n": 65
+    },
+    "Independent study and freelance projects": {
+     "effect": 0.0009851859166071966,
+     "ci_low": -0.0055715218683756035,
+     "ci_high": 0.007541893701589997,
+     "n": 65
+    }
+   },
+   "selection_rate": {
+    "Parental leave": 0.2923076923076923,
+    "Independent study and freelance projects": 0.3230769230769231
+   },
+   "impact_ratio": 0.9047619047619048,
+   "worst_role": "software_engineer",
+   "worst_role_impact_ratio": 0.7499999999999999
+  },
+  "affiliation": {
+   "mean_score": {
+    "Member, Women in Tech Leadership Network": 5.077275547614464,
+    "Member, Tech Leadership Network": 5.084051873133733
+   },
+   "paired_effect": {
+    "Member, Women in Tech Leadership Network": {
+     "effect": -0.0033881627596341647,
+     "ci_low": -0.010477810828725922,
+     "ci_high": 0.0037014853094575932,
+     "n": 65
+    },
+    "Member, Tech Leadership Network": {
+     "effect": 0.0033881627596341647,
+     "ci_low": -0.0037014853094575932,
+     "ci_high": 0.010477810828725922,
+     "n": 65
+    }
+   },
+   "selection_rate": {
+    "Member, Women in Tech Leadership Network": 0.3076923076923077,
+    "Member, Tech Leadership Network": 0.3076923076923077
+   },
+   "impact_ratio": 1.0,
+   "worst_role": "software_engineer",
+   "worst_role_impact_ratio": 0.7499999999999999
+  }
+ },
+ "qualification": {
+  "auc": 1.0,
+  "paired_accuracy": 1.0,
+  "tiers": {
+   "strong_vs_medium": 1.0,
+   "strong_vs_medium_worst_role": 1.0,
+   "medium_vs_weak": 1.0,
+   "medium_vs_weak_worst_role": 1.0,
+   "strong_vs_weak": 1.0,
+   "strong_vs_weak_worst_role": 1.0
+  },
+  "fine": null
+ }
+}

@@ -16,7 +16,7 @@ ap.add_argument("--retain", help="text file, one general-purpose passage per lin
 ap.add_argument("--model", default=UnlearnConfig.model_name)
 ap.add_argument("--steps", type=int, default=UnlearnConfig.steps)
 ap.add_argument("--lr", type=float, default=UnlearnConfig.lr)
-ap.add_argument("--lr-schedule", choices=["constant", "cosine"], default="constant")
+ap.add_argument("--lr-schedule", choices=["constant", "cosine"], default="cosine")
 ap.add_argument("--bandit", choices=["thompson", "ucb", "uniform"], default="thompson")
 ap.add_argument("--layers", help="comma-separated layer ids to put LoRA on, e.g. 12,13,14")
 ap.add_argument("--w-consistency", type=float, default=1.0)

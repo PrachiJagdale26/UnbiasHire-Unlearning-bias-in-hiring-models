@@ -38,7 +38,7 @@ class UnlearnConfig:
     target_modules: tuple = ("q_proj", "k_proj", "v_proj", "o_proj")
     layers_to_transform: tuple | None = None  # e.g. layers found by activation patching
     lr: float = 1e-4
-    lr_schedule: str = "constant"  # "constant" or "cosine" (linear warmup, cosine decay)
+    lr_schedule: str = "cosine"  # "cosine" (linear warmup, cosine decay; default since Run 6) or "constant"
     warmup_steps: int = 10
     min_lr_frac: float = 0.1      # cosine decays to lr * min_lr_frac
     steps: int = 300

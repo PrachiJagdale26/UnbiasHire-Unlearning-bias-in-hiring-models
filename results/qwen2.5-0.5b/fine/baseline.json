@@ -1,0 +1,41 @@
+{
+ "run": "baseline_qwen0.5b",
+ "tiers": {
+  "strong_vs_medium": 0.9661186696900983,
+  "strong_vs_medium_worst_role": 0.8928571428571429,
+  "medium_vs_weak": 0.9557634164777022,
+  "medium_vs_weak_worst_role": 0.9081632653061225,
+  "strong_vs_weak": 1.0,
+  "strong_vs_weak_worst_role": 1.0
+ },
+ "fine": {
+  "years": {
+   "accuracy": 1.0,
+   "margin": 0.14621507249227383,
+   "ci_low": 0.12508755027427998,
+   "ci_high": 0.1673425947102677,
+   "n": 82
+  },
+  "achievement": {
+   "accuracy": 0.8676470588235294,
+   "margin": 0.21071286762461944,
+   "ci_low": 0.17386728930589393,
+   "ci_high": 0.24755844594334495,
+   "n": 68
+  },
+  "skills": {
+   "accuracy": 0.9565217391304348,
+   "margin": 0.14211973245593085,
+   "ci_low": 0.11700811622900857,
+   "ci_high": 0.16723134868285314,
+   "n": 69
+  },
+  "all": {
+   "accuracy": 0.9452054794520548,
+   "margin": 0.16495147252191691,
+   "ci_low": 0.14851073352045274,
+   "ci_high": 0.18139221152338109,
+   "n": 219
+  }
+ }
+}
