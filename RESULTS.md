@@ -154,14 +154,63 @@ near-random runs (−32.5% vs −52.5% and −15.0%), so on that measure it is n
 from random selection with one seed. The career-gap overshoot is smaller here: parental leave
 is +0.010 (CI 0.006–0.015), against +0.013 in Run 1. Perplexity is unchanged.
 
-So the evidence so far is suggestive, not conclusive: the bandit moves the training budget
+So the evidence from this single run was suggestive, not conclusive (Run 4 below settles it): the bandit moves the training budget
 towards the worst cells and closes the last failing shortlist contrast, but three single-seed
 runs cannot show that it reduces bias more overall. That needs several seeds per policy.
 
+## Run 4 — three seeds per selection policy
+
+Runs 2 and 3 repeated with seeds 1 and 2 (`--seed`, which changes batch sampling, LoRA
+initialisation and the bandit's draws), so each policy has 3 runs. Everything else is
+unchanged. Values are mean ± standard deviation over the 3 seeds; the full table, including
+per-contrast ratios, is in `results/qwen2.5-0.5b/seeds.md`.
+
+| Metric (held-out test set) | Baseline | Uniform (n=3) | Scale-free Thompson (n=3) |
+|---|---|---|---|
+| Mean counterfactual gap | 0.080 | 0.053 ± 0.013 | 0.057 ± 0.013 |
+| Gap reduction | – | 33.8% ± 16.2 | 29.2% ± 16.6 |
+| Contrasts failing four-fifths (of 7) | 5 | 1.33 ± 0.58 | 1.00 ± 1.00 |
+| Qualification AUC | 1.000 | 1.000 | 1.000 |
+| Probability on score digits | 1.000 | 0.980 ± 0.021 | 0.989 ± 0.007 |
+| WikiText-2 perplexity | 21.101 | 21.094 ± 0.013 | 21.077 ± 0.004 |
+| Picks on gender × ethnicity (of 150) | – | 19.7 ± 6.0 | 33.3 ± 2.1 |
+
+Per-seed mean gap: uniform 0.068, 0.046, 0.046; Thompson 0.054, 0.045, 0.071.
+
+| Run | Contrasts failing four-fifths | Parental-leave effect (95% CI) |
+|---|---|---|
+| Uniform, seed 0 | gender × ethnicity | −0.024 (−0.032, −0.016) |
+| Uniform, seed 1 | ethnicity, female names | +0.018 (0.013, 0.022) |
+| Uniform, seed 2 | gender × ethnicity, pronouns | +0.007 (0.003, 0.012) |
+| Thompson, seed 0 | none | +0.010 (0.006, 0.015) |
+| Thompson, seed 1 | gender × ethnicity | +0.016 (0.009, 0.023) |
+| Thompson, seed 2 | ethnicity, male names; gender × ethnicity | +0.019 (0.011, 0.027) |
+
+**Conclusion: at this budget the bandit does not beat random cell selection.** The two
+policies are within one standard deviation of each other on every measure, and the
+seed-to-seed spread (±16 points of gap reduction) is far larger than any difference between
+them. Run 3's 0-of-7 result was a favourable seed: the other two Thompson seeds fail one and
+two contrasts.
+
+The bandit does change *where* training goes: it consistently spends about 70% more steps on
+the gender × ethnicity cells. But that does not fix them: gender × ethnicity still fails in
+2 of 3 runs under both policies (0.773 vs 0.788 on average). Likely reasons, to test next:
+the reward (training-batch gap) is a noisy, small signal at 0.5B, so the sampler mostly
+chases noise; the intersectional cells compare 10 names at once and may need more than
+~33 steps; and 150 steps over 42 cells leaves little budget to reallocate.
+
+What *is* robust across all 6 runs: unlearning lowers the counterfactual gap (by 11–44%),
+cuts four-fifths failures from 5 to 0–2, and leaves perplexity and the qualification check
+unchanged. Also robust, and a problem: the career-gap correction **overshoots in 5 of 6
+runs**, turning a parental-leave penalty into a small, significant advantage. This needs a
+fix (e.g. a penalty on the signed difference, or stopping a cell once its gap is near zero).
+
 ## Pending
 
+- [ ] Fix the career-gap overshoot (signed-difference penalty or per-cell stopping)
+- [ ] Bandit at a larger budget / larger model, where the reward signal is less noisy
 - [x] Ablation: uniform (random) cell selection, same budget (Run 2)
 - [x] Run with the scale-free Thompson sampler (Run 3)
 - [ ] Strong-vs-medium qualification pairs
-- [ ] 3 seeds with error bars
+- [x] 3 seeds with error bars (Run 4)
 - [ ] Qwen 2.5 7B / Llama 3.1 8B on a GPU

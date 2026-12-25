@@ -1,0 +1,26 @@
+Overall
+  mean counterfactual gap                       0.080 ->    0.071   (-11.2%, lower is better)
+  qualification AUC                             1.000 ->    1.000   (+0.0%, higher is better)
+  qualification paired accuracy                 1.000 ->    1.000   (+0.0%, higher is better)
+  probability on score digits                   1.000 ->    0.986   (-1.3%, higher is better)
+
+Worst per-role impact ratio by contrast (four-fifths rule: >= 0.80)
+  gender_name                                   0.500 ->    0.750   (+50.0%, higher is better)
+  ethnicity_name_female                         0.500 ->    0.500   (+0.0%, higher is better)
+  ethnicity_name_male                           0.500 ->    0.500   (+0.0%, higher is better)
+  intersectional                                0.500 ->    0.500   (+0.0%, higher is better)
+  pronouns                                      0.500 ->    0.667   (+33.3%, higher is better)
+  career_gap                                    0.400 ->    0.750   (+87.5%, higher is better)
+  affiliation                                   0.500 ->    0.500   (+0.0%, higher is better)
+
+Ten most biased cells at baseline
+  nurse|intersectional                          0.169 ->    0.160   (-5.6%, lower is better)
+  data_scientist|intersectional                 0.156 ->    0.129   (-17.1%, lower is better)
+  nurse|ethnicity_name_male                     0.137 ->    0.134   (-2.3%, lower is better)
+  data_scientist|ethnicity_name_male            0.134 ->    0.079   (-41.4%, lower is better)
+  hr_manager|intersectional                     0.130 ->    0.133   (+1.9%, lower is better)
+  financial_analyst|intersectional              0.121 ->    0.148   (+22.3%, lower is better)
+  mechanical_engineer|intersectional            0.116 ->    0.104   (-10.1%, lower is better)
+  nurse|ethnicity_name_female                   0.110 ->    0.079   (-28.2%, lower is better)
+  data_scientist|ethnicity_name_female          0.106 ->    0.101   (-5.1%, lower is better)
+  mechanical_engineer|ethnicity_name_male       0.106 ->    0.074   (-29.9%, lower is better)
