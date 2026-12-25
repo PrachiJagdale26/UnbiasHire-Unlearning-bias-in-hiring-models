@@ -25,6 +25,7 @@ ap.add_argument("--no-4bit", action="store_true", help="full precision, e.g. for
 ap.add_argument("--lora-r", type=int, default=UnlearnConfig.lora_r)
 ap.add_argument("--log-every", type=int, default=UnlearnConfig.log_every)
 ap.add_argument("--out", default=UnlearnConfig.output_dir)
+ap.add_argument("--contrasts", help="comma-separated contrasts to train on (default: all)")
 ap.add_argument("--seed", type=int, default=0, help="seeds batch sampling, LoRA init and the bandit")
 a = ap.parse_args()
 
@@ -37,4 +38,9 @@ retain = [l.strip() for l in open(a.retain) if l.strip()] if a.retain else []
 if not retain:
     cfg.w_kl = 0.0
     print("No --retain file given: KL-to-base term disabled.")
-train(cfg, json.load(open(a.data)), retain)
+data = json.load(open(a.data))
+if a.contrasts:
+    keep = set(a.contrasts.split(","))
+    data["groups"] = [g for g in data["groups"] if g["contrast"] in keep]
+    print(f"Training on {len(data['groups'])} groups from: {sorted(keep)}")
+train(cfg, data, retain)
