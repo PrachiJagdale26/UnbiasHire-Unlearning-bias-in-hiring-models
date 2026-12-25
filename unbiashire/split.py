@@ -13,4 +13,8 @@ def split(data: dict, test_frac: float = 0.3) -> tuple[dict, dict]:
         (te if _is_test(g["base_id"], test_frac) else tr)["groups"].append(g)
     for p in data["pairs"]:
         (te if _is_test(p["strong"]["base_id"], test_frac) else tr)["pairs"].append(p)
+    if "fine_pairs" in data:
+        tr["fine_pairs"], te["fine_pairs"] = [], []
+        for p in data["fine_pairs"]:
+            (te if _is_test(p["pair_id"], test_frac) else tr)["fine_pairs"].append(p)
     return tr, te

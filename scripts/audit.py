@@ -22,6 +22,8 @@ ap.add_argument("--mock", action="store_true", help="CPU dry run with planted bi
 ap.add_argument("--top-frac", type=float, default=0.3, help="shortlist the top fraction per role")
 ap.add_argument("--threshold", type=float, help="fixed score cut-off instead of --top-frac")
 ap.add_argument("--reanalyse", help="re-analyse the raw scores in an earlier report, no model needed")
+ap.add_argument("--add-fine", metavar="REPORT",
+                help="score only the one-difference pairs in --data and add them to an earlier report")
 ap.add_argument("--batch-size", type=int, default=8)
 ap.add_argument("--out", help="write the JSON report here")
 a = ap.parse_args()
@@ -45,7 +47,13 @@ else:
         scorer.model = PeftModel.from_pretrained(scorer.model, a.adapter)
     scorer.model.eval()
 
-rep = audit(data, scorer, a.top_frac, a.threshold, a.batch_size)
+if a.add_fine:
+    from unbiashire.audit import score_fine  # noqa: E402
+    raw = json.load(open(a.add_fine))["raw"]
+    raw["fine"] = score_fine(data, scorer, a.batch_size)
+    rep = analyse(raw, a.top_frac, a.threshold)
+else:
+    rep = audit(data, scorer, a.top_frac, a.threshold, a.batch_size)
 print_report(rep)
 if a.out:
     json.dump(rep, open(a.out, "w"), indent=1)

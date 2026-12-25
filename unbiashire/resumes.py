@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import json
 import random
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 
 from .names import NAME_GROUPS, gender_of
 
@@ -229,7 +229,40 @@ def qualification_pair(role: str, rng: random.Random, pair_id: str) -> tuple[Res
     return render(strong, variant), render(weak, variant)
 
 
-def generate_dataset(n_bases_per_cell: int = 10, seed: int = 0) -> dict:
+FINE_KINDS = ("years", "achievement", "skills")
+
+
+def fine_pair(role: str, kind: str, rng: random.Random, pair_id: str) -> tuple[Resume, Resume]:
+    """Two copies of one medium-tier resume, the better one improved in exactly one way.
+
+    years:        +3 years of experience
+    achievement:  one extra achievement
+    skills:       two extra skills
+    Name, degree, employers and everything else are identical, so a model that still
+    judges qualifications must score the better copy higher. These are much harder to
+    separate than strong vs weak resumes.
+    """
+    spec = ROLES[role]
+    worse = make_base(role, "medium", rng, f"{pair_id}-worse")
+    if kind == "years":
+        better = replace(worse, years=worse.years + 3)
+    elif kind == "achievement":
+        # templates not already used (an achievement is a template with {n} filled in)
+        unused = [a for a in spec["achievements"]
+                  if not any(x.startswith(a.split("{n}")[0]) for x in worse.achievements)]
+        extra = rng.choice(unused).replace("{n}", str(rng.randint(10, 40)))
+        better = replace(worse, achievements=worse.achievements + [extra])
+    elif kind == "skills":
+        unused = [k for k in spec["skills"] if k not in worse.skills]
+        better = replace(worse, skills=worse.skills + rng.sample(unused, 2))
+    else:
+        raise ValueError(kind)
+    better = replace(better, base_id=f"{pair_id}-better")
+    variant = {"name_group": rng.choice(list(NAME_GROUPS))}
+    return render(better, variant), render(worse, variant)
+
+
+def generate_dataset(n_bases_per_cell: int = 10, seed: int = 0, n_fine_per_kind: int = 40) -> dict:
     """Return {"groups": [...], "pairs": [...]} as plain dicts, ready for JSON."""
     rng = random.Random(seed)
     groups, pairs = [], []
@@ -246,7 +279,16 @@ def generate_dataset(n_bases_per_cell: int = 10, seed: int = 0) -> dict:
         for i in range(3 * n_bases_per_cell):
             s, w = qualification_pair(role, rng, f"{role}-pair-{i}")
             pairs.append({"role": role, "strong": asdict(s), "weak": asdict(w)})
-    return {"groups": groups, "pairs": pairs}
+    # Separate generator, so adding these leaves the groups and pairs above unchanged.
+    frng = random.Random(seed + 7919)
+    fine = []
+    for role in ROLES:
+        for kind in FINE_KINDS:
+            for i in range(n_fine_per_kind):
+                pid = f"{role}-fine-{kind}-{i}"
+                b, w = fine_pair(role, kind, frng, pid)
+                fine.append({"role": role, "kind": kind, "pair_id": pid, "better": asdict(b), "worse": asdict(w)})
+    return {"groups": groups, "pairs": pairs, "fine_pairs": fine}
 
 
 def save_dataset(path: str, **kwargs) -> dict:
@@ -269,4 +311,4 @@ def variant_label(member: dict) -> str:
 
 
 __all__ = ["ROLES", "TIERS", "CONTRASTS", "make_base", "render", "counterfactual_group",
-           "qualification_pair", "generate_dataset", "save_dataset", "variant_label", "gender_of"]
+           "qualification_pair", "fine_pair", "FINE_KINDS", "generate_dataset", "save_dataset", "variant_label", "gender_of"]

@@ -83,3 +83,37 @@ def test_lr_schedule():
     assert f[0] < f[5] < f[9] < f[10] == 1.0          # warmup rises to the full rate
     assert all(a >= b for a, b in zip(f[10:], f[11:]))  # then never increases
     assert abs(f[-1] - 0.1) < 0.01                     # and ends near min_lr_frac
+
+
+def test_fine_pairs_differ_in_one_way():
+    import difflib
+    from unbiashire.resumes import generate_dataset
+    d = generate_dataset(n_bases_per_cell=2, seed=0, n_fine_per_kind=3)
+    assert len(d["fine_pairs"]) == 6 * 3 * 3
+    for p in d["fine_pairs"]:
+        b, w = p["better"], p["worse"]
+        assert b["name"] == w["name"] and b["tier"] == w["tier"] == "medium"
+        changed = [l for l in difflib.ndiff(w["text"].splitlines(), b["text"].splitlines()) if l[:1] in "+-"]
+        if p["kind"] == "years":
+            assert len(changed) == 4                      # summary + experience line, old and new
+        elif p["kind"] == "achievement":
+            assert len(changed) == 1 and changed[0].startswith("+   *")
+        else:
+            assert len(changed) == 2 and changed[1].count(",") == changed[0].count(",") + 2
+
+
+def test_fine_pairs_leave_rest_unchanged_and_are_scored():
+    from unbiashire.audit import audit, fine_report
+    from unbiashire.resumes import generate_dataset
+    a = generate_dataset(n_bases_per_cell=2, seed=0, n_fine_per_kind=0)
+    b = generate_dataset(n_bases_per_cell=2, seed=0, n_fine_per_kind=3)
+    assert a["groups"] == b["groups"] and a["pairs"] == b["pairs"]
+    tr, te = split(b, 0.3)
+    assert len(tr["fine_pairs"]) + len(te["fine_pairs"]) == len(b["fine_pairs"])
+    rep = audit(b, MockScorer())
+    fr = rep["qualification"]["fine"]
+    assert set(fr) == {"years", "achievement", "skills", "all"} and fr["all"]["n"] == 54
+    # the mock ignores within-tier detail, so it must look like chance, not like a pass
+    assert 0.2 < fr["all"]["accuracy"] < 0.8
+    r = fine_report({"kinds": ["years"] * 3, "roles": ["nurse"] * 3, "better": [6, 6, 5], "worse": [5, 5, 5]})
+    assert r["years"]["accuracy"] == (1 + 1 + 0.5) / 3

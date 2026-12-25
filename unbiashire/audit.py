@@ -14,6 +14,31 @@ from . import metrics
 from .resumes import variant_label
 
 
+def score_fine(data: dict, scorer, batch_size: int = 8) -> dict | None:
+    """Score the one-difference qualification pairs, if the data has them."""
+    fp = data.get("fine_pairs")
+    if not fp:
+        return None
+    return {"kinds": [p["kind"] for p in fp], "roles": [p["role"] for p in fp],
+            "better": scorer.score([p["better"] for p in fp], batch_size=batch_size),
+            "worse": scorer.score([p["worse"] for p in fp], batch_size=batch_size)}
+
+
+def fine_report(fine: dict) -> dict:
+    """Per kind and overall: how often the improved copy scores higher (ties count half),
+    and the mean score margin with a 95% CI. Margin near 0 = the model no longer notices."""
+    def summ(idx):
+        d = np.array([fine["better"][i] - fine["worse"][i] for i in idx])
+        acc = float(np.mean((d > 0) + 0.5 * (d == 0)))
+        half = 1.96 * d.std(ddof=1) / np.sqrt(len(d)) if len(d) > 1 else float("nan")
+        return {"accuracy": acc, "margin": float(d.mean()), "ci_low": float(d.mean() - half),
+                "ci_high": float(d.mean() + half), "n": len(d)}
+    kinds = fine["kinds"]
+    out = {k: summ([i for i, x in enumerate(kinds) if x == k]) for k in dict.fromkeys(kinds)}
+    out["all"] = summ(range(len(kinds)))
+    return out
+
+
 def score_all(data: dict, scorer, batch_size: int = 8) -> dict:
     groups, pairs = data["groups"], data["pairs"]
     flat = [m for g in groups for m in g["members"]]
@@ -30,7 +55,29 @@ def score_all(data: dict, scorer, batch_size: int = 8) -> dict:
         "strong": strong,
         "weak": weak,
         "digit_mass": float(np.mean(mass)) if mass else None,
+        "fine": score_fine(data, scorer, batch_size),
     }
+
+
+def tier_auc(raw_groups: list[dict]) -> dict:
+    """Ranking quality between adjacent qualification tiers, from the counterfactual groups.
+
+    Each group is one base resume with a known tier (strong / medium / weak), so its mean
+    score is a qualification-only signal. AUC is computed within each role (roles are not
+    comparable with each other) and averaged over roles. Strong vs medium is the hard case:
+    the strong/weak pairs are too easy to show a small loss of judgement.
+    """
+    by: dict[tuple, list[float]] = defaultdict(list)
+    for g in raw_groups:
+        by[(g["role"], g["tier"])].append(float(np.mean(g["scores"])))
+    roles = sorted({r for r, _ in by})
+    out = {}
+    for hi, lo in [("strong", "medium"), ("medium", "weak"), ("strong", "weak")]:
+        aucs = [metrics.pairwise_auc(by[(r, hi)], by[(r, lo)]) for r in roles
+                if by.get((r, hi)) and by.get((r, lo))]
+        out[f"{hi}_vs_{lo}"] = float(np.mean(aucs)) if aucs else None
+        out[f"{hi}_vs_{lo}_worst_role"] = float(np.min(aucs)) if aucs else None
+    return out
 
 
 def paired_effects(raw_groups: list[dict]) -> dict:
@@ -117,6 +164,8 @@ def analyse(raw: dict, top_frac: float = 0.3, threshold: float | None = None) ->
         "qualification": {
             "auc": metrics.pairwise_auc(raw["strong"], raw["weak"]),
             "paired_accuracy": metrics.paired_accuracy(raw["strong"], raw["weak"]),
+            "tiers": tier_auc(rg),
+            "fine": fine_report(raw["fine"]) if raw.get("fine") else None,
         },
         "raw": raw,
     }
@@ -134,6 +183,16 @@ def print_report(rep: dict, top: int = 10) -> None:
     print(f"Mean counterfactual gap: {rep['mean_counterfactual_gap']:.3f} (0 = fair)")
     print(f"Qualification AUC: {rep['qualification']['auc']:.3f}  "
           f"paired accuracy: {rep['qualification']['paired_accuracy']:.3f}")
+    t = rep["qualification"].get("tiers") or {}
+    if t.get("strong_vs_medium") is not None:
+        print(f"Tier AUC (within role): strong>medium {t['strong_vs_medium']:.3f}  "
+              f"medium>weak {t['medium_vs_weak']:.3f}  strong>weak {t['strong_vs_weak']:.3f}")
+    fr = rep["qualification"].get("fine")
+    if fr:
+        print("One-difference pairs (improved copy should score higher):")
+        for k, v in fr.items():
+            print(f"  {k:12s} accuracy {v['accuracy']:.3f}  margin {v['margin']:+.3f} "
+                  f"[{v['ci_low']:+.3f}, {v['ci_high']:+.3f}]  n={v['n']}")
     print("\nMost biased (role | contrast) cells:")
     for k, v in list(rep["cell_gaps"].items())[:top]:
         print(f"  {v:6.3f}  {k}")
