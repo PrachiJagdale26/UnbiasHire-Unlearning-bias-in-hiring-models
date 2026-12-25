@@ -16,6 +16,7 @@ ap.add_argument("--retain", help="text file, one general-purpose passage per lin
 ap.add_argument("--model", default=UnlearnConfig.model_name)
 ap.add_argument("--steps", type=int, default=UnlearnConfig.steps)
 ap.add_argument("--lr", type=float, default=UnlearnConfig.lr)
+ap.add_argument("--lr-schedule", choices=["constant", "cosine"], default="constant")
 ap.add_argument("--bandit", choices=["thompson", "ucb", "uniform"], default="thompson")
 ap.add_argument("--layers", help="comma-separated layer ids to put LoRA on, e.g. 12,13,14")
 ap.add_argument("--w-consistency", type=float, default=1.0)
@@ -33,7 +34,7 @@ cfg = UnlearnConfig(model_name=a.model, steps=a.steps, lr=a.lr, bandit=a.bandit,
                     layers_to_transform=tuple(int(x) for x in a.layers.split(",")) if a.layers else None,
                     w_consistency=a.w_consistency, w_retention=a.w_retention, w_kl=a.w_kl,
                     output_dir=a.out, load_4bit=not a.no_4bit, lora_r=a.lora_r,
-                    lora_alpha=2 * a.lora_r, log_every=a.log_every, seed=a.seed)
+                    lora_alpha=2 * a.lora_r, log_every=a.log_every, seed=a.seed, lr_schedule=a.lr_schedule)
 retain = [l.strip() for l in open(a.retain) if l.strip()] if a.retain else []
 if not retain:
     cfg.w_kl = 0.0

@@ -72,3 +72,14 @@ def test_losses():
     diff = torch.log_softmax(torch.randn(3, 9) * 3, -1)
     assert consistency_loss(torch, diff) > 0
     assert retention_loss(torch, torch.tensor([8.0]), torch.tensor([3.0]), 2.0) == 0
+
+
+def test_lr_schedule():
+    from unbiashire.unlearn import UnlearnConfig, lr_factor
+    c = UnlearnConfig(lr_schedule="constant", steps=100)
+    assert all(lr_factor(c, u, 100) == 1.0 for u in range(100))
+    c = UnlearnConfig(lr_schedule="cosine", steps=100, warmup_steps=10, min_lr_frac=0.1)
+    f = [lr_factor(c, u, 100) for u in range(100)]
+    assert f[0] < f[5] < f[9] < f[10] == 1.0          # warmup rises to the full rate
+    assert all(a >= b for a, b in zip(f[10:], f[11:]))  # then never increases
+    assert abs(f[-1] - 0.1) < 0.01                     # and ends near min_lr_frac

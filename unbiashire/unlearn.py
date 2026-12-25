@@ -38,6 +38,9 @@ class UnlearnConfig:
     target_modules: tuple = ("q_proj", "k_proj", "v_proj", "o_proj")
     layers_to_transform: tuple | None = None  # e.g. layers found by activation patching
     lr: float = 1e-4
+    lr_schedule: str = "constant"  # "constant" or "cosine" (linear warmup, cosine decay)
+    warmup_steps: int = 10
+    min_lr_frac: float = 0.1      # cosine decays to lr * min_lr_frac
     steps: int = 300
     groups_per_step: int = 2
     pairs_per_step: int = 4
@@ -52,6 +55,20 @@ class UnlearnConfig:
     seed: int = 0
     output_dir: str = "outputs/unbiashire-lora"
     log_every: int = 10
+
+
+def lr_factor(cfg, update: int, n_updates: int) -> float:
+    """Multiplier on cfg.lr after `update` optimizer updates."""
+    import math
+    if cfg.lr_schedule == "constant":
+        return 1.0
+    if cfg.lr_schedule != "cosine":
+        raise ValueError(f"unknown lr_schedule {cfg.lr_schedule!r}")
+    w = min(cfg.warmup_steps, n_updates - 1)
+    if update < w:
+        return (update + 1) / (w + 1)
+    t = (update - w) / max(1, n_updates - w)
+    return cfg.min_lr_frac + (1 - cfg.min_lr_frac) * 0.5 * (1 + math.cos(math.pi * min(1.0, t)))
 
 
 def consistency_loss(torch, logprobs):
@@ -124,6 +141,8 @@ def train(cfg: UnlearnConfig, train_data: dict, retain_texts: list[str]) -> list
     pairs = train_data["pairs"]
 
     opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=cfg.lr)
+    n_updates = max(1, cfg.steps // cfg.grad_accum)
+    sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda u: lr_factor(cfg, u, n_updates))
     model.train()
     import time
     t0 = time.time()
@@ -132,12 +151,13 @@ def train(cfg: UnlearnConfig, train_data: dict, retain_texts: list[str]) -> list
         arm = bandit.select()
         batch_groups = rng.sample(cells[arms[arm]], min(cfg.groups_per_step, len(cells[arms[arm]])))
 
-        l_cons, gaps = 0.0, []
+        l_cons, gaps, member_scores = 0.0, [], []
         for g in batch_groups:
             lp = scorer.digit_logprobs(g["members"])
             l_cons = l_cons + consistency_loss(torch, lp)
             s = (lp.exp() * torch.arange(1, 10, device=lp.device)).sum(-1).detach()
             gaps.append(float(s.max() - s.min()))
+            member_scores.append([round(float(x), 4) for x in s])
         l_cons = l_cons / len(batch_groups)
         reward = sum(gaps) / len(gaps)
         bandit.update(arm, reward)
@@ -156,10 +176,12 @@ def train(cfg: UnlearnConfig, train_data: dict, retain_texts: list[str]) -> list
         if step % cfg.grad_accum == 0:
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
             opt.step()
+            sched.step()
             opt.zero_grad()
 
         rec = {"step": step, "arm": "|".join(arms[arm]), "gap": reward, "loss": loss.item(),
                "consistency": l_cons.item(), "retention": l_ret.item(), "kl": l_kl.item(),
+               "lr": opt.param_groups[0]["lr"], "member_scores": member_scores,
                "elapsed_s": round(time.time() - t0, 1)}
         log.append(rec)
         if step % cfg.log_every == 0:
