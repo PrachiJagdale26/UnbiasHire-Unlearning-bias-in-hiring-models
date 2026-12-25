@@ -205,9 +205,49 @@ unchanged. Also robust, and a problem: the career-gap correction **overshoots in
 runs**, turning a parental-leave penalty into a small, significant advantage. This needs a
 fix (e.g. a penalty on the signed difference, or stopping a cell once its gap is near zero).
 
+## Run 5 — fixing the career-gap overshoot
+
+**Diagnosis.** Two checks, on the 115 career-gap *training* groups:
+
+1. The overshoot is there in training too: parental leave goes from −0.036 to +0.008 after
+   the seed-2 Thompson run (+0.019 on the test set), so it is an optimisation problem, not
+   only a generalisation one.
+2. It is not spillover from the other, female-coded contrasts: 50 steps of training on every
+   contrast *except* career gap left parental leave at −0.044 (CI −0.052, −0.036), slightly
+   more penalised than before.
+
+So the career-gap updates themselves push past zero. Adam takes roughly constant-size steps
+whatever the remaining gap, and its momentum keeps moving the weights for several steps after
+each career-gap batch. The new per-member score log also shows that the signal inside a batch
+is very noisy: the parental-leave difference in single training batches ranged from −0.16 to
++0.17, against a true effect of 0.036.
+
+**Fix tested:** `--lr-schedule cosine`, a 10-step linear warmup, then cosine decay to 10% of
+the learning rate, so the last updates are small. Same seed (2), bandit and budget as the
+worst-overshooting run.
+
+| Metric (held-out test set) | Baseline | Constant rate, seed 2 | Cosine schedule, seed 2 |
+|---|---|---|---|
+| Parental-leave effect (95% CI) | −0.036 (−0.041, −0.030) | +0.019 (0.011, 0.027) | **−0.007 (−0.015, −0.000)** |
+| Career-gap impact ratio | 0.481 | 0.905 | 0.905 |
+| Mean counterfactual gap | 0.080 | 0.071 | 0.063 |
+| Contrasts failing four-fifths | 5 of 7 | 2 of 7 | 2 of 7 |
+| Probability on score digits | 1.000 | 0.986 | 0.957 |
+| Qualification AUC | 1.000 | 1.000 | 1.000 |
+| WikiText-2 perplexity | 21.101 | 21.077 | 21.097 |
+
+**Reading.** With the decaying rate, parental leave ends close to neutral (−0.007, borderline
+significant) instead of flipping to an advantage, the career-gap shortlist ratio stays at
+0.905, and the overall gap is a little lower. Two cautions: this is one seed, and earlier runs
+show that the sign at the end of training varies between seeds (one constant-rate run ended at
+−0.024); and the probability on score digits dropped to 0.957, the lowest of any run, which
+should be watched. More seeds are needed before making the schedule the default. If the
+overshoot returns, the next step is more career-gap groups per step, so each update sees an
+average effect instead of two noisy resumes.
+
 ## Pending
 
-- [ ] Fix the career-gap overshoot (signed-difference penalty or per-cell stopping)
+- [ ] Career-gap overshoot: cosine schedule fixes it on one seed (Run 5); confirm on 2 more seeds
 - [ ] Bandit at a larger budget / larger model, where the reward signal is less noisy
 - [x] Ablation: uniform (random) cell selection, same budget (Run 2)
 - [x] Run with the scale-free Thompson sampler (Run 3)
