@@ -55,6 +55,9 @@ class HFScorer:
             self.tok.pad_token = self.tok.eos_token
         self.tok.padding_side = "left"  # so the last position is the answer slot
         if model is None:
+            if load_4bit and not torch.cuda.is_available():
+                print("No GPU found: loading the model in full precision instead of 4-bit.")
+                load_4bit = False
             dtype = compute_dtype()
             kw = {"device_map": device_map, "dtype": dtype}
             if load_4bit:

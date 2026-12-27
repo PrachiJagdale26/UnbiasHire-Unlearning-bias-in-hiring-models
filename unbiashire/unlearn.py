@@ -102,6 +102,9 @@ def build_model(cfg: UnlearnConfig):
     from .scoring import compute_dtype
     dtype = compute_dtype()
     kw = {"device_map": "auto", "dtype": dtype}
+    if cfg.load_4bit and not torch.cuda.is_available():
+        print("No GPU found: training in full precision instead of 4-bit.")
+        cfg.load_4bit = False
     if cfg.load_4bit:
         kw["quantization_config"] = BitsAndBytesConfig(
             load_in_4bit=True, bnb_4bit_quant_type="nf4",
@@ -172,6 +175,11 @@ def train(cfg: UnlearnConfig, train_data: dict, retain_texts: list[str]) -> list
             l_kl = kl_to_base(torch, model, tok, rng.sample(retain_texts, min(cfg.retain_texts_per_step, len(retain_texts))))
 
         loss = cfg.w_consistency * l_cons + cfg.w_retention * l_ret + cfg.w_kl * l_kl
+        if not torch.isfinite(loss):
+            # fp16 compute (T4, V100) can overflow; skip the update rather than write NaNs into LoRA
+            print(json.dumps({"step": step, "skipped": "non-finite loss"}))
+            opt.zero_grad()
+            continue
         (loss / cfg.grad_accum).backward()
         if step % cfg.grad_accum == 0:
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)

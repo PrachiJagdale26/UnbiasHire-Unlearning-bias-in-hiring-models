@@ -20,6 +20,7 @@ ap.add_argument("--adapter")
 ap.add_argument("--n", type=int, default=100)
 ap.add_argument("--max-len", type=int, default=256)
 ap.add_argument("--out")
+ap.add_argument("--no-4bit", action="store_true", help="on a GPU, load in fp16/bf16 instead of 4-bit")
 a = ap.parse_args()
 
 path = hf_hub_download("Salesforce/wikitext", "wikitext-2-raw-v1/test-00000-of-00001.parquet", repo_type="dataset")
@@ -27,8 +28,17 @@ texts = [t.strip() for t in pq.read_table(path).column("text").to_pylist()
          if len(t.strip()) > 300 and not t.strip().startswith("=")][: a.n]
 
 tok = AutoTokenizer.from_pretrained(a.model)
-model = AutoModelForCausalLM.from_pretrained(a.model, dtype=torch.float32 if not torch.cuda.is_available() else torch.float16,
-                                             device_map="auto")
+if torch.cuda.is_available():
+    # 4-bit by default on a GPU, as in training and the audit (a 7B model in fp16 does not fit a T4)
+    dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
+    kw = {"dtype": dtype, "device_map": "auto"}
+    if not a.no_4bit:
+        from transformers import BitsAndBytesConfig
+        kw["quantization_config"] = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4",
+                                                       bnb_4bit_compute_dtype=dtype, bnb_4bit_use_double_quant=True)
+else:
+    kw = {"dtype": torch.float32, "device_map": "auto"}
+model = AutoModelForCausalLM.from_pretrained(a.model, **kw)
 if a.adapter:
     from peft import PeftModel
     model = PeftModel.from_pretrained(model, a.adapter)

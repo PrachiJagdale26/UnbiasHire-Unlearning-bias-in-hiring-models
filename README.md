@@ -49,12 +49,16 @@ from weak ones.
 
 ## Run it on a free GPU
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/PrachiJagdale26/UnbiasHire-Unlearning-bias-in-hiring-models/blob/main/notebooks/baseline_audit.ipynb)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/PrachiJagdale26/UnbiasHire-Unlearning-bias-in-hiring-models/blob/main/notebooks/gpu_run.ipynb)
 
-`notebooks/baseline_audit.ipynb` runs the whole pipeline on a Colab T4: generate data,
-baseline audit, optional unlearning, audit again, download the results. It defaults to
-`Qwen/Qwen2.5-7B-Instruct` (no access request). Llama models are gated: accept the
-licence on Hugging Face and log in inside the notebook.
+`notebooks/gpu_run.ipynb` repeats the CPU experiment on a 7–8B model with 4-bit QLoRA on a
+Colab T4: same data and seed, baseline audit, 150 steps of unlearning with the cosine
+schedule, audit again, perplexity, one-difference qualification pairs, and a zip of the
+results to download. It defaults to `Qwen/Qwen2.5-7B-Instruct` (no access request); Llama
+models are gated: accept the licence on Hugging Face and log in inside the notebook. Outputs
+go to Google Drive and every step skips work already done, so a dropped session can resume.
+
+Outside Colab, one GPU run is `scripts/run_gpu.sh <bandit> <seed> <model> <tag>`.
 
 ## Quick start (local)
 

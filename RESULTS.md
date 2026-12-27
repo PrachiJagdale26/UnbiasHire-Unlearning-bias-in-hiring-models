@@ -314,6 +314,6 @@ constant` reproduces Runs 1–4.
 - [x] Run with the scale-free Thompson sampler (Run 3)
 - [x] Strong-vs-medium tier AUC and one-difference fine pairs (Run 6)
 - [x] 3 seeds with error bars (Run 4)
-- [ ] Qwen 2.5 7B / Llama 3.1 8B on a GPU (cosine schedule, fine pairs)
+- [ ] Qwen 2.5 7B / Llama 3.1 8B on a GPU (cosine schedule, fine pairs): notebook ready, `notebooks/gpu_run.ipynb`
 - [ ] Denoised bandit reward from a fixed validation set
 - [ ] Watch the probability on score digits (0.957 on one cosine seed)
