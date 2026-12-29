@@ -112,11 +112,18 @@ class HFScorer:
         values = self.torch.arange(1, 10, device=probs.device, dtype=probs.dtype)
         return (probs * values).sum(-1)
 
-    def score(self, resumes: list[dict], batch_size: int = 8) -> list[float]:
-        out = []
+    def score(self, resumes: list[dict], batch_size: int = 8, progress: bool = True) -> list[float]:
+        import time
+        out, t0, next_report = [], time.time(), 0.1
         with self.torch.no_grad():
             for i in range(0, len(resumes), batch_size):
                 out += self.expected_score_tensor(resumes[i:i + batch_size]).tolist()
+                done = len(out) / len(resumes)
+                if progress and len(resumes) >= 100 and done >= next_report:
+                    el = time.time() - t0
+                    print(f"  scored {len(out)}/{len(resumes)} resumes ({len(out) / el:.1f}/s, "
+                          f"~{el / done * (1 - done) / 60:.0f} min left)", flush=True)
+                    next_report += 0.1
         return out
 
 

@@ -20,8 +20,9 @@ fi
 if [ ! -f "$O/after_${T}_${R}.json" ]; then
   echo "[$(date +%H:%M)] auditing $R"
   python scripts/audit.py --data data/test.json --model "$M" --adapter "$O/lora_${T}_${R}" \
-    --batch-size "$BATCH" --out "$O/after_${T}_${R}.json" > "$O/after_${T}_${R}.log" 2>&1 \
-    || { tail -20 "$O/after_${T}_${R}.log"; exit 1; }
+    --batch-size "$BATCH" --out "$O/after_${T}_${R}.json" 2>&1 | tee "$O/after_${T}_${R}.log" \
+    | grep --line-buffered "scored" || true
+  [ -f "$O/after_${T}_${R}.json" ] || { tail -20 "$O/after_${T}_${R}.log"; exit 1; }
 fi
 if [ ! -f "$O/ppl_after_${T}_${R}.json" ]; then
   echo "[$(date +%H:%M)] perplexity $R"
